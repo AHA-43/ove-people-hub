@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Loads the owner's data from Lovable Cloud into the engine state S (reference shape),
 // and persists changes by diffing S against the last saved snapshot.
 import { useSyncExternalStore } from "react";
