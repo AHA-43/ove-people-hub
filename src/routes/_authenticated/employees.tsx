@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageTitle, Card, Empty } from "@/components/ove/ui";
+import { Employees } from "@/components/ove/screens/employees";
 
 export const Route = createFileRoute("/_authenticated/employees")({
-  head: () => ({ meta: [{ title: "الموظفون – OVE" }, { name: "description", content: "الموظفون – نظام OVE" }, { property: "og:title", content: "الموظفون – OVE" }, { property: "og:description", content: "الموظفون – نظام OVE" }] }),
-  component: () => (
-    <div>
-      <PageTitle>الموظفون</PageTitle>
-      <Card><Empty>هذه الشاشة قيد البناء.</Empty></Card>
-    </div>
-  ),
+  head: () => ({ meta: [{ title: "الموظفون – OVE" }, { name: "description", content: "الموظفون – نظام الموارد البشرية في OVE" }, { property: "og:title", content: "الموظفون – OVE" }, { property: "og:description", content: "الموظفون – نظام الموارد البشرية في OVE" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  component: Employees,
 });
