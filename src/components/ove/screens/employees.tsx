@@ -230,6 +230,7 @@ export function Employees() {
                 ["position", "المسمى الوظيفي"],
                 ["code", "رقم البصمة"],
                 ["phone", "الجوال"],
+                ["email", "البريد الإلكتروني (لتطبيق الموظف)"],
               ].map(([k = "", l = ""]) => (
                 <F key={k} label={l}>
                   <Inp
