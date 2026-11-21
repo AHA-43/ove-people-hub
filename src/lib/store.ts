@@ -17,8 +17,14 @@ export function useStore() {
 }
 
 let userEmail = "";
+let auditSaving: Promise<void> = Promise.resolve();
 setLogSink((a, d) => {
-  void supabase.from("audit_log").insert({ action: a, detail: d, user_email: userEmail }).then(() => {});
+  const entry = S?.log?.at(-1);
+  if (entry) entry.u = userEmail;
+  auditSaving = auditSaving.catch(() => {}).then(async () => {
+    const { error } = await supabase.from("audit_log").insert({ action: a, detail: d, user_email: userEmail });
+    if (error) throw error;
+  });
 });
 
 const EMP_KNOWN = ["id","code","codeDev","name","position","cat","branch","mgr","nat","natInferred","status","shiftIn","shiftOut","restDay","dow","grace","hist","bhist","ctype","start","end","annual","phone","notes","verify","hcNo","hcEnd","iqNo","iqEnd"];
@@ -126,7 +132,7 @@ let saving: Promise<void> = Promise.resolve();
 /** Persist all changes in S (like the reference save()). */
 export function save(): Promise<void> {
   bump();
-  saving = saving.then(persist).catch((e) => { console.error("save failed", e?.message); throw e; });
+  saving = saving.catch(() => {}).then(async () => { await persist(); await auditSaving; }).catch((e) => { console.error("save failed", e?.message); throw e; });
   return saving;
 }
 async function persist() {
@@ -138,6 +144,7 @@ async function persist() {
     Object.keys(a).forEach((k) => { if (!(k in b)) dels.push(k); });
     if (c.table === "settings") {
       if (ups.length) { const { error } = await supabase.from("settings").upsert({ cfg: ups[0] } as any, { onConflict: "owner_id" }); if (error) throw error; }
+      shadow[c.table] = b;
       continue;
     }
     const conflict = ["owner_id", ...c.pk].join(",");
@@ -177,6 +184,14 @@ export async function replaceAll(json: any) {
   await save();
   // import historical log entries
   const rows = oldLog.map((l: any) => ({ t: l.t, action: l.a || "", detail: l.d || "", user_email: "استيراد" }));
-  for (let i = 0; i < rows.length; i += 500) await supabase.from("audit_log").insert(rows.slice(i, i + 500));
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from("audit_log").insert(rows.slice(i, i + 500));
+    if (error) throw error;
+  }
   await loadAll();
+}
+
+/** Drop browser state on sign-out so another identity cannot inherit cached HR data. */
+export function clearStore() {
+  loaded = false; userEmail = ""; shadow = {}; setS(null); bump();
 }

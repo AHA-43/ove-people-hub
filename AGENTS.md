@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep the reference engine separate from HR screen components; the screens use the shared store to preserve reference calculation behavior.
+- Route leaves own page metadata and mount focused screen components; this keeps navigation and protected pages consistent.
+- Serialize data and audit writes, recover the save queue after failure, and clear browser state on sign-out to prevent stale data crossing identities.
