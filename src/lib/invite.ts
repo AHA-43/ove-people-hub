@@ -22,16 +22,42 @@ export function langOf(nat: string): Lang {
   return "en";
 }
 
-export function inviteText(e: {
-  name: string;
-  nat?: string;
-  email?: string;
-  nameEn?: string;
-}): string {
-  const email = e.email || "";
+const PHONE: Record<Lang, (phone: string, code: string) => string> = {
+  ar: (p, c) =>
+    `📱 سجّل برقم جوالك بدون إيميل:\nافتح الرابط: ${APP_URL}\n← «التسجيل بالجوال» ← رقمك ${p} ← رمز الدعوة: ${c} ← اختر كلمة سر.\n(الرمز صالح 7 أيام ولمرة واحدة)`,
+  en: (p, c) =>
+    `📱 Sign up with your mobile, no email needed:\nOpen: ${APP_URL}\n→ "Mobile sign-up" → your number ${p} → invite code: ${c} → choose a password.\n(The code works once, for 7 days)`,
+  bn: (p, c) =>
+    `📱 ইমেইল ছাড়া মোবাইল নম্বর দিয়ে নিবন্ধন করুন:\nলিংক: ${APP_URL}\n→ «মোবাইলে নিবন্ধন» → আপনার নম্বর ${p} → আমন্ত্রণ কোড: ${c} → পাসওয়ার্ড দিন।\n(কোডটি ৭ দিন, একবার ব্যবহারযোগ্য)`,
+  ne: (p, c) =>
+    `📱 इमेल बिना मोबाइल नम्बरबाट दर्ता गर्नुहोस्:\nलिंक: ${APP_URL}\n→ «मोबाइलबाट दर्ता» → तपाईंको नम्बर ${p} → निमन्त्रणा कोड: ${c} → पासवर्ड छान्नुहोस्।\n(कोड ७ दिन, एक पटक मात्र)`,
+};
+
+/** Invite in the employee's language plus Arabic. With a code, the mobile sign-up steps are added (or used alone if there is no email). */
+export function inviteText(
+  e: { name: string; nat?: string; email?: string; nameEn?: string; phone?: string },
+  code?: string,
+): string {
   const lang = langOf(e.nat || "");
-  const main = MSG[lang](lang === "ar" ? e.name : e.nameEn || e.name, email);
-  return lang === "ar" ? main : `${main}\n\n— — —\n\n${MSG.ar(e.name, email)}`;
+  const one = (l: Lang, name: string) => {
+    const parts: string[] = [];
+    if (e.email) parts.push(MSG[l](name, e.email));
+    if (code && e.phone) parts.push(PHONE[l](e.phone, code));
+    return parts.join("\n\n");
+  };
+  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name);
+  return lang === "ar" ? main : `${main}\n\n— — —\n\n${one("ar", e.name)}`;
+}
+
+/** 6-digit invite code and its hash (only the hash is stored; the code goes to the employee). */
+export async function newInviteCode(empId: string) {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const code = String(n).padStart(6, "0");
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${empId}:${code}`));
+  const hash = Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return { code, hash };
 }
 
 /** wa.me needs international digits only; Saudi local numbers (05…) become 9665…. */
