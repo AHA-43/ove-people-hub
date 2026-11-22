@@ -212,23 +212,46 @@ export function Schedule() {
                           : `${DAYS[dd(d).getDay()]} ${d.slice(8)}/${d.slice(5, 7)}`,
                       ),
                     ],
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    rows: exported.map((e: any) => ({
-                      name: e.name,
-                      cells: days.map((d) => {
-                        const c = cellOf(e, d);
-                        return {
-                          text: lblTxt(c),
-                          kind: !c
-                            ? "none"
-                            : c.t === "off"
-                              ? "off"
-                              : c.t === "leave"
-                                ? "leave"
-                                : "shift",
-                        };
-                      }),
-                    })),
+
+                    rows: exported
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      .map((e: any) => {
+                        // Morning shift = most of the shifts start between 04:00 and 12:00 (same rule as the coverage table).
+                        const starts = days
+                          .map((d) => cellOf(e, d))
+                          .filter((c) => c && c.t === "shift" && c.in)
+                          .map((c) => {
+                            const [h, m] = String(c.in).split(":").map(Number);
+                            return h * 60 + (m || 0);
+                          });
+                        const am = starts.filter((m) => m >= 240 && m < 720).length;
+                        const shift: "am" | "pm" | undefined = !starts.length
+                          ? undefined
+                          : am * 2 >= starts.length
+                            ? "am"
+                            : "pm";
+                        return { e, shift };
+                      })
+                      .sort((a, b) =>
+                        a.shift === b.shift ? 0 : a.shift === "am" ? -1 : b.shift === "am" ? 1 : 0,
+                      )
+                      .map(({ e, shift }) => ({
+                        shift,
+                        name: e.name,
+                        cells: days.map((d) => {
+                          const c = cellOf(e, d);
+                          return {
+                            text: lblTxt(c),
+                            kind: !c
+                              ? "none"
+                              : c.t === "off"
+                                ? "off"
+                                : c.t === "leave"
+                                  ? "leave"
+                                  : "shift",
+                          };
+                        }),
+                      })),
                     company: s.cfg.company || "OVE",
                     generated: `صدر في ${new Date().toISOString().slice(0, 10)}`,
                   });

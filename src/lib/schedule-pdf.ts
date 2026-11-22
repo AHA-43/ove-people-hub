@@ -1,6 +1,6 @@
 /** Branded schedule PDF: OVE logo, brand colours, branch name, one row per employee. */
 export type PdfCell = { text: string; kind: "shift" | "off" | "leave" | "none" };
-export type PdfRow = { name: string; cells: PdfCell[] };
+export type PdfRow = { name: string; cells: PdfCell[]; shift?: "am" | "pm" };
 
 const C = {
   deep: "#2B4729",
@@ -13,6 +13,8 @@ const C = {
   offBg: "#EFEBE2",
   leaveBg: "#F6E7CF",
   leaveFg: "#8A5A12",
+  am: "#FBF3DC",
+  pm: "#DFE6D2",
 };
 
 /** Hides test records ("موظف تجريبي", "اختبار …") from anything that is exported. */
@@ -66,12 +68,14 @@ export function scheduleHtml(opts: {
       <tbody>${rows
         .map(
           (r, i) =>
-            `<tr style="background:${i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:nowrap">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
+            `<tr style="background:${r.shift === "am" ? C.am : r.shift === "pm" ? C.pm : i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:nowrap">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
         )
         .join("")}</tbody>
     </table>
   </div>
   <div style="display:flex;gap:18px;padding:6px 26px 4px;color:${C.muted};font-size:13px">
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.am};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> شفت صباحي</span>
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.pm};vertical-align:middle"></span> شفت مسائي</span>
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.offBg};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> راحة</span>
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.leaveBg};vertical-align:middle"></span> إجازة</span>
   </div>
