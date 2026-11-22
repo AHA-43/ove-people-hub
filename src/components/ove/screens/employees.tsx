@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { MessageCircle, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { uid, dstat, cstat, needsHC, needsIQ, g2h, h2g, DAYS, TODAY } from "@/lib/engine";
@@ -7,6 +7,7 @@ import { change, guardDates } from "@/lib/hr";
 import { PageTitle, Bar, Inp, Sel, F, Grid, Modal, Tag, Rng } from "../ui";
 import { Table, Exports, Edit, Remove, Submit } from "./shared";
 import { toast } from "sonner";
+import { inviteText, waLink } from "@/lib/invite";
 
 export function Employees() {
   const s = useStore();
@@ -197,6 +198,29 @@ export function Employees() {
               </td>
               <td>
                 <Bar>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    title={e.email ? "دعوة لتطبيق الموظف عبر واتساب" : "أضف إيميل الموظف أولاً"}
+                    aria-label="دعوة لتطبيق الموظف"
+                    onClick={() => {
+                      if (!e.email) {
+                        toast.error("أضف إيميل الموظف أولاً من نموذج الموظف.");
+                        return;
+                      }
+                      const text = inviteText(e);
+                      const digits = String(e.phone || "").replace(/\D/g, "");
+                      if (digits.length >= 9) window.open(waLink(e.phone, text), "_blank", "noopener");
+                      else
+                        navigator.clipboard
+                          ?.writeText(text)
+                          .then(() => toast.success("نُسخت رسالة الدعوة، الصقها في واتساب."))
+                          .catch(() => toast.error("تعذّر النسخ"));
+                    }}
+                  >
+                    <MessageCircle />
+                  </Button>
                   <Edit onClick={() => open(e)} />
                   <Remove
                     onRemove={async () => {
