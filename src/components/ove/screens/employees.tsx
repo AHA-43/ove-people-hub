@@ -378,6 +378,22 @@ export function Employees() {
                   onChange={(e) => set("annual", e.target.value)}
                 />
               </F>
+              {[
+                ["salary", "الراتب الأساسي (ريال)"],
+                ["housing", "بدل السكن"],
+                ["transport", "بدل النقل"],
+                ["otherAllow", "بدلات أخرى"],
+              ].map(([k = "", l = ""]) => (
+                <F key={k} label={l}>
+                  <Inp
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={draft[k] ?? ""}
+                    onChange={(e) => set(k, e.target.value)}
+                  />
+                </F>
+              ))}
               <F label="يحتاج تحقق">
                 <input
                   type="checkbox"
