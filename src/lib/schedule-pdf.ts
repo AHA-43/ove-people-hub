@@ -30,9 +30,10 @@ export function scheduleHtml(opts: {
   rows: PdfRow[];
   company: string;
   generated: string;
+  legend?: boolean;
 }) {
-  const { title, subtitle, heads, rows, company, generated } = opts;
-  const many = heads.length > 9;
+  const { title, subtitle, heads, rows, company, generated, legend = true } = opts;
+  const many = heads.length > 12;
   const cell = (c: PdfCell) => {
     const style =
       c.kind === "off"
@@ -73,12 +74,12 @@ export function scheduleHtml(opts: {
         .join("")}</tbody>
     </table>
   </div>
-  <div style="display:flex;gap:18px;padding:6px 26px 4px;color:${C.muted};font-size:13px">
+  ${legend ? `  <div style="display:flex;gap:18px;padding:6px 26px 4px;color:${C.muted};font-size:13px">
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.am};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> شفت صباحي</span>
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.pm};vertical-align:middle"></span> شفت مسائي</span>
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.offBg};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> راحة</span>
     <span><span style="display:inline-block;width:12px;height:12px;background:${C.leaveBg};vertical-align:middle"></span> إجازة</span>
-  </div>
+  </div>` : ""}
   <div style="display:flex;justify-content:space-between;padding:10px 26px 20px;color:${C.muted};font-size:13px">
     <span>${esc(company)}</span><span>${esc(generated)}</span>
   </div>

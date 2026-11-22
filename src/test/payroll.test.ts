@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { advanceInstallment, payrollLine } from "@/components/ove/screens/payroll";
+
+describe("payroll", () => {
+  it("deducts absence days at gross / 30 and the advance installment", () => {
+    const l = payrollLine({ salary: 1500, housing: 300, transport: 150, otherAllow: 50 }, 2, 250);
+    expect(l.gross).toBe(2000);
+    expect(l.absenceDed).toBe(133.33);
+    expect(l.net).toBe(1616.67);
+  });
+  it("starts advance installments the month after approval, for the agreed months", () => {
+    const a = {
+      emp_id: "e1",
+      amount: "1500",
+      months: 3,
+      status: "approved",
+      decided_at: "2026-11-20T10:00:00Z",
+    };
+    expect(advanceInstallment(a, "2026-11")).toBe(0);
+    expect(advanceInstallment(a, "2026-12")).toBe(500);
+    expect(advanceInstallment(a, "2027-02")).toBe(500);
+    expect(advanceInstallment(a, "2027-03")).toBe(0);
+    expect(advanceInstallment({ ...a, status: "pending" }, "2026-12")).toBe(0);
+  });
+});
