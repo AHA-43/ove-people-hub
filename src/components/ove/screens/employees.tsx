@@ -435,6 +435,15 @@ export function Employees() {
                     </F>
                   </>
                 )}
+                {[
+                  ["nameEn", "الاسم بالإنجليزي (كما في العقد)"],
+                  ["passport", "رقم الجواز"],
+                  ["contractNo", "رقم العقد (قوى)"],
+                ].map(([k = "", l = ""]) => (
+                  <F key={k} label={l}>
+                    <Inp value={draft[k] || ""} onChange={(e) => set(k, e.target.value)} />
+                  </F>
+                ))}
               </Grid>
             </div>
             <F label="ملاحظات">
