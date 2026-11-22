@@ -7,7 +7,8 @@ import { change, guardDates } from "@/lib/hr";
 import { PageTitle, Bar, Inp, Sel, F, Grid, Modal, Tag, Rng } from "../ui";
 import { Table, Exports, Edit, Remove, Submit } from "./shared";
 import { toast } from "sonner";
-import { inviteText, waLink } from "@/lib/invite";
+import { inviteText, newInviteCode, waLink } from "@/lib/invite";
+import { supabase } from "@/integrations/supabase/client";
 import { DocsFill } from "./docs-fill";
 
 export function Employees() {
@@ -204,17 +205,41 @@ export function Employees() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    title={e.email ? "دعوة لتطبيق الموظف عبر واتساب" : "أضف إيميل الموظف أولاً"}
+                    title="دعوة لتطبيق الموظف عبر واتساب (مع رمز تسجيل بالجوال)"
                     aria-label="دعوة لتطبيق الموظف"
-                    onClick={() => {
-                      if (!e.email) {
-                        toast.error("أضف إيميل الموظف أولاً من نموذج الموظف.");
+                    onClick={async () => {
+                      const digits = String(e.phone || "").replace(/\D/g, "");
+                      if (!e.email && digits.length < 9) {
+                        toast.error("أضف جوال الموظف أو إيميله أولاً من نموذج الموظف.");
                         return;
                       }
-                      const text = inviteText(e);
-                      const digits = String(e.phone || "").replace(/\D/g, "");
-                      if (digits.length >= 9) window.open(waLink(e.phone, text), "_blank", "noopener");
-                      else
+                      // Open the tab now (inside the tap) so phones don't block it after the await below.
+                      const win = digits.length >= 9 ? window.open("", "_blank") : null;
+                      let code: string | undefined;
+                      if (digits.length >= 9) {
+                        const inv = await newInviteCode(e.id);
+                        const { error } = await (supabase.from as any)("phone_invites").upsert(
+                          {
+                            emp_id: e.id,
+                            code_hash: inv.hash,
+                            expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
+                            used_at: null,
+                            fails: 0,
+                          },
+                          { onConflict: "owner_id,emp_id" },
+                        );
+                        if (!error) code = inv.code;
+                        else if (!e.email) {
+                          win?.close();
+                          toast.error("تعذّر إنشاء رمز الدعوة. تأكد من تفعيل التسجيل بالجوال.");
+                          return;
+                        }
+                      }
+                      const text = inviteText(e, code);
+                      if (digits.length >= 9) {
+                        if (win) win.location.href = waLink(e.phone, text);
+                        else window.open(waLink(e.phone, text), "_blank", "noopener");
+                      } else
                         navigator.clipboard
                           ?.writeText(text)
                           .then(() => toast.success("نُسخت رسالة الدعوة، الصقها في واتساب."))
