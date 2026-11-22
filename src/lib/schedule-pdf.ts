@@ -68,7 +68,7 @@ export function scheduleHtml(opts: {
       <tbody>${rows
         .map(
           (r, i) =>
-            `<tr style="background:${r.shift === "am" ? C.am : r.shift === "pm" ? C.pm : i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:nowrap">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
+            `<tr style="background:${r.shift === "am" ? C.am : r.shift === "pm" ? C.pm : i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:nowrap;color:${C.ink}">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
         )
         .join("")}</tbody>
     </table>
@@ -88,7 +88,7 @@ export function scheduleHtml(opts: {
 /** Renders the HTML off-screen and saves it as a landscape A4 PDF (more pages if it is long). */
 export async function downloadSchedulePdf(html: string, fileName: string) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import("html2canvas"),
+    import("html2canvas-pro"),
     import("jspdf"),
   ]);
   const host = document.createElement("div");
