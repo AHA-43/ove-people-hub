@@ -98,7 +98,7 @@ export function h2g(txt) {
 }
 export function g2h(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso + 'T12:00:00Z')) } catch (e) { return '' } }
 export function needsIQ(e) { return e.status !== 'inactive' && e.cat === 'موظف فرع' && e.nat !== 'سعودي' }
-export function needsHC(e) { return e.status !== 'inactive' && e.cat === 'موظف فرع' }
+export function needsHC(e) { return e.status !== 'inactive' && e.cat === 'موظف فرع' && e.nat !== 'سعودي' } // Saudis do not need a health certificate (owner, 2026-11-22)
 
 /* ---------- attendance engine ---------- */
 export function graceOf(e) { return +(e.grace !== '' && e.grace != null ? e.grace : S.cfg.grace) }
