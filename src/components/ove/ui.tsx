@@ -1,4 +1,4 @@
-import type { ReactNode, SelectHTMLAttributes, InputHTMLAttributes } from "react";
+import { createContext, useContext, useId, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { t12 } from "@/lib/engine";
@@ -71,20 +71,26 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
+const FieldLabelContext = createContext<string | undefined>(undefined);
 export function F({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  const labelId = useId();
   return (
+    <FieldLabelContext.Provider value={labelId}>
     <label className={cn("flex flex-col gap-1 text-sm", wide && "sm:col-span-2")}>
-      <span className="text-muted-foreground">{label}</span>
+      <span id={labelId} className="text-muted-foreground">{label}</span>
       {children}
     </label>
+    </FieldLabelContext.Provider>
   );
 }
 export function Inp(p: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cn("field", p.className)} />;
+  const labelId = useContext(FieldLabelContext);
+  return <input {...p} aria-labelledby={p['aria-labelledby'] ?? (p['aria-label'] ? undefined : labelId)} className={cn("field", p.className)} />;
 }
 export function Sel({ options, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { options: (string | [string, string])[] }) {
+  const labelId = useContext(FieldLabelContext);
   return (
-    <select {...p} className={cn("field", p.className)}>
+    <select {...p} aria-labelledby={p['aria-labelledby'] ?? (p['aria-label'] ? undefined : labelId)} className={cn("field", p.className)}>
       {options.map((o) => { const v = Array.isArray(o) ? o[0] : o; const l = Array.isArray(o) ? o[1] : o; return <option key={v} value={v}>{l}</option>; })}
     </select>
   );

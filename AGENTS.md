@@ -33,3 +33,4 @@ use the editor.
 - Keep the reference engine separate from HR screen components; the screens use the shared store to preserve reference calculation behavior.
 - Route leaves own page metadata and mount focused screen components; this keeps navigation and protected pages consistent.
 - Serialize data and audit writes, recover the save queue after failure, and clear browser state on sign-out to prevent stale data crossing identities.
+- Shared form fields reference their visible label via context so select options never become part of the accessible field name.

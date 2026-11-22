@@ -18,6 +18,7 @@ import {
   buildEnt,
   wzAnalyze,
   wzCommit,
+  readSheet,
 } from "@/lib/engine";
 import { unlockedDates, summarize, leaveDays, healthAlert, iqamaAlert } from "@/lib/hr";
 const employee = () => ({
@@ -37,6 +38,12 @@ const employee = () => ({
 });
 beforeEach(() => setS(normalizeState({ emps: [employee()] })));
 describe("Reference attendance rules", () => {
+  it("reads Arabic names from UTF-8 attendance CSV files without a BOM", async () => {
+    const file = new File(["id,name,1,2,3,4,5\n1,موظف اختبار,06:00 14:00,,,,"], "attendance.csv", { type: "text/csv" });
+    const rows = await readSheet(file);
+    expect(rows[1]?.[1]).toBe("موظف اختبار");
+    expect(rows[1]?.[2]).toBe("06:00 14:00");
+  });
   it("uses the 15 minute grace only for entry, never for exit", () => {
     const r = analyze(S.emps[0], "2026-11-01", { p: ["2026-11-01T06:20", "2026-11-01T13:55"] });
     expect(r.late).toBe(20);
@@ -69,21 +76,21 @@ describe("Reference attendance rules", () => {
     const e = S.emps[0],
       d = "2026-11-01";
     e.dow = { 0: { in: "07:00", out: "15:00" } };
-    expect(shiftOn(e, d)!.in).toBe("07:00");
+    expect(shiftOn(e, d)?.in).toBe("07:00");
     e.hist = [{ from: d, in: "08:00", out: "16:00" }];
-    expect(shiftOn(e, d)!.in).toBe("08:00");
+    expect(shiftOn(e, d)?.in).toBe("08:00");
     S.roster["e1|" + d] = { t: "shift", in: "09:00", out: "17:00" };
-    expect(shiftOn(e, d)!.in).toBe("09:00");
+    expect(shiftOn(e, d)?.in).toBe("09:00");
   });
   it("prioritizes explicit roster, leave, weekly rest, then shift", () => {
     const e = S.emps[0],
       d = "2026-11-01";
     e.restDay = "0";
-    expect(cellOf(e, d)!.t).toBe("off");
+    expect(cellOf(e, d)?.t).toBe("off");
     S.leaves = [{ emp: e.id, from: d, to: d, type: "سنوية" }];
-    expect(cellOf(e, d)!.t).toBe("leave");
+    expect(cellOf(e, d)?.t).toBe("leave");
     S.roster["e1|" + d] = { t: "shift", in: "06:00", out: "14:00" };
-    expect(cellOf(e, d)!.t).toBe("shift");
+    expect(cellOf(e, d)?.t).toBe("shift");
   });
   it("flags one punch as low confidence with a missing exit", () => {
     const r = analyze(S.emps[0], "2026-11-01", { p: ["2026-11-01T06:00"] });
@@ -120,6 +127,7 @@ describe("Reference attendance rules", () => {
       p: ["2026-11-01T06:00", "2026-11-01T14:00"],
     };
     const r = monthRows("2026-11").find((r: any) => r.d === "2026-11-02");
+    if (!r) throw new Error("Expected an absence row for 2026-11-02");
     expect(r.status).toBe("غياب (للمراجعة)");
     expect(r.needs).toBe(true);
     expect(r.deduction).toBeUndefined();

@@ -265,9 +265,10 @@ export function readSheet(file): Promise<any[][]> {
   return new Promise(function (res, rej) {
     var r = new FileReader();
     r.onload = function () {
-      try { var wb = XLSX.read(new Uint8Array(r.result as ArrayBuffer), { type: 'array', cellDates: true }); var ws = wb.Sheets[wb.SheetNames[0]]; res(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' })) }
+      try { var bytes = new Uint8Array(r.result as ArrayBuffer); var isCsv = /\.csv$/i.test(file.name); var wb = isCsv ? XLSX.read(new TextDecoder('utf-8').decode(bytes), { type: 'string', cellDates: true }) : XLSX.read(bytes, { type: 'array', cellDates: true }); var ws = wb.Sheets[wb.SheetNames[0]]; res(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' })) }
       catch (e) { rej(e) }
     };
+    r.onerror = function () { rej(new Error('Unable to read attendance file')); };
     r.readAsArrayBuffer(file);
   });
 }
