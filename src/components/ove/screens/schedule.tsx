@@ -37,6 +37,22 @@ import { PageTitle, Bar, Inp, Sel, Modal, Grid, F, Tag } from "../ui";
 import { SwapRequests } from "./swap-requests";
 import { Table, Exports, Submit } from "./shared";
 
+/** Morning when most of the employee's shifts in the period start 04:00–12:00 (same rule as the coverage table). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function shiftKind(e: any, days: string[]): "am" | "pm" | undefined {
+  const starts = days
+    .map((d) => cellOf(e, d))
+    .filter((c) => c && c.t === "shift" && c.in)
+    .map((c) => {
+      const [h, m] = String(c.in).split(":").map(Number);
+      return h * 60 + (m || 0);
+    });
+  if (!starts.length) return undefined;
+  const am = starts.filter((m) => m >= 240 && m < 720).length;
+  return am * 2 >= starts.length ? "am" : "pm";
+}
+const ROW_BG = { am: "#FBF3DC", pm: "#DFE6D2" } as const;
+
 export function Schedule() {
   const s = useStore();
   const [date, setDate] = useState(TODAY);
@@ -69,6 +85,11 @@ export function Schedule() {
   );
   const pub = lastPub(ws),
     diff = pubDiff(ws);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rowBg = (e: any) => {
+    const k = shiftKind(e, days);
+    return k ? ROW_BG[k] : "var(--background)";
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const exported = employees.filter((e: any) => !isTestEmployee(e.name));
   const exportData = [
@@ -215,23 +236,7 @@ export function Schedule() {
 
                     rows: exported
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      .map((e: any) => {
-                        // Morning shift = most of the shifts start between 04:00 and 12:00 (same rule as the coverage table).
-                        const starts = days
-                          .map((d) => cellOf(e, d))
-                          .filter((c) => c && c.t === "shift" && c.in)
-                          .map((c) => {
-                            const [h, m] = String(c.in).split(":").map(Number);
-                            return h * 60 + (m || 0);
-                          });
-                        const am = starts.filter((m) => m >= 240 && m < 720).length;
-                        const shift: "am" | "pm" | undefined = !starts.length
-                          ? undefined
-                          : am * 2 >= starts.length
-                            ? "am"
-                            : "pm";
-                        return { e, shift };
-                      })
+                      .map((e: any) => ({ e, shift: shiftKind(e, days) }))
                       .sort((a, b) =>
                         a.shift === b.shift ? 0 : a.shift === "am" ? -1 : b.shift === "am" ? 1 : 0,
                       )
@@ -282,8 +287,11 @@ export function Schedule() {
           empty={!employees.length}
         >
           {employees.map((e: any) => (
-            <tr key={e.id}>
-              <td className="min-w-36 font-semibold sticky start-0 bg-background z-10">
+            <tr key={e.id} style={{ background: rowBg(e) }}>
+              <td
+                className="min-w-36 font-semibold sticky start-0 z-10"
+                style={{ background: rowBg(e) }}
+              >
                 {e.name}
                 <div className="text-xs text-muted-foreground font-normal">{e.branch}</div>
               </td>
