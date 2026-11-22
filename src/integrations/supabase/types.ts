@@ -233,6 +233,51 @@ export type Database = {
         }
         Relationships: []
       }
+      leave_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decision_note: string
+          emp_id: string
+          from_d: string
+          id: string
+          owner_id: string
+          reason: string
+          status: string
+          to_d: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id: string
+          from_d: string
+          id?: string
+          owner_id: string
+          reason?: string
+          status?: string
+          to_d: string
+          type: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id?: string
+          from_d?: string
+          id?: string
+          owner_id?: string
+          reason?: string
+          status?: string
+          to_d?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       leaves: {
         Row: {
           data: Json | null
@@ -263,6 +308,39 @@ export type Database = {
           owner_id?: string
           to_d?: string
           type?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          ref: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          ref?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          ref?: string | null
+          title?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -302,6 +380,27 @@ export type Database = {
           data?: Json
           emp_id?: string
           owner_id?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          platform?: string
+          token: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -409,7 +508,70 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      cancel_leave_request: { Args: { p_id: string }; Returns: undefined }
+      my_employee: {
+        Args: never
+        Returns: {
+          emp_id: string
+          owner_id: string
+        }[]
+      }
+      my_leaves: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          days: number
+          from_d: string
+          id: string
+          to_d: string
+          type: string
+        }[]
+      }
+      my_profile: {
+        Args: never
+        Returns: {
+          annual_leave: string
+          branch: string
+          cat: string
+          dow: Json
+          emp_id: string
+          hist: Json
+          name: string
+          phone: string
+          position: string
+          rest_day: string
+          shift_in: string
+          shift_out: string
+          start_date: string
+        }[]
+      }
+      my_published_weeks: {
+        Args: never
+        Returns: {
+          at: string
+          ver: number
+          week: string
+        }[]
+      }
+      my_roster: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          cell: Json
+          d: string
+        }[]
+      }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      submit_leave_request: {
+        Args: {
+          p_from: string
+          p_reason?: string
+          p_to: string
+          p_type: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
