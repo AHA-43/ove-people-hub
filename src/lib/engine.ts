@@ -133,7 +133,10 @@ export function analyze(e, D, rec) {
   if (r.late > 120 && !rec.man) { flags.push('وقت الدخول بعيد عن الوردية المجدولة (وردية مختلفة أو تغيير غير مسجل؟)'); if (r.conf === 'عالية') r.conf = 'متوسطة' }
   if (outT) { var em = Math.round((E0 - outT) / 6e4); if (em > 0) r.early = em; else r.extra = -em }
   if (inT && outT) { r.presence = Math.round((outT - inT) / 6e4); r.work = r.presence - (r.brDoc ? r.brMin : 0) }
-  if (r.early > 0) { var ap = r.appr && r.appr.early; if (ap) info.push('خروج مبكر معتمد'); else flags.push('خروج مبكر بدون موافقة مسجلة') }
+  // Owner rule (2026-11-22): up to 20 minutes late or early is tolerated and shown as a note, not an exception.
+  var tol = Math.max(graceOf(e), 20);
+  if (r.late > graceOf(e) && r.late <= tol && !(r.appr && r.appr.late)) info.push('تأخير ' + r.late + ' د ضمن السماح');
+  if (r.early > 0) { var ap = r.appr && r.appr.early; if (ap) info.push('خروج مبكر معتمد'); else if (r.early <= tol) info.push('خروج مبكر ' + r.early + ' د ضمن السماح'); else flags.push('خروج مبكر بدون موافقة مسجلة') }
   if (r.over > 0 && r.appr && r.appr.late) info.push('تأخير معتمد');
   r.needs = flags.length > 0;
   return r;

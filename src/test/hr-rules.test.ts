@@ -50,6 +50,14 @@ describe("Reference attendance rules", () => {
     expect(r.over).toBe(5);
     expect(r.early).toBe(5);
   });
+  it("tolerates up to 20 minutes early exit with a note, flags anything longer", () => {
+    const e = S.emps[0];
+    const small = analyze(e, "2026-11-01", { p: ["2026-11-01T06:00", "2026-11-01T13:45"] });
+    expect(small.needs).toBe(false);
+    expect(small.info.join()).toContain("ضمن السماح");
+    const big = analyze(e, "2026-11-01", { p: ["2026-11-01T06:00", "2026-11-01T13:30"] });
+    expect(big.flags).toContain("خروج مبكر بدون موافقة مسجلة");
+  });
   it("deducts only a documented 5–120 minute break", () => {
     const e = S.emps[0],
       d = "2026-11-01";
