@@ -23,6 +23,7 @@ import {
 } from "@/lib/engine";
 import { change, guardDates } from "@/lib/hr";
 import { PageTitle, Bar, Inp, Sel, Modal, Grid, F, Tag } from "../ui";
+import { SwapRequests } from "./swap-requests";
 import { Table, Exports, Submit } from "./shared";
 
 export function Schedule() {
@@ -73,6 +74,7 @@ export function Schedule() {
   return (
     <>
       <PageTitle>جدول الدوام</PageTitle>
+      <SwapRequests />
       <Bar>
         <Button
           aria-label="الفترة السابقة"
