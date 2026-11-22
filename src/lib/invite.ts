@@ -1,0 +1,44 @@
+/** Invitation message for the employee app, in the employee's language plus Arabic/English. */
+export const APP_URL = "https://ove-hr.alhssn1422.workers.dev";
+
+type Lang = "ar" | "en" | "bn" | "ne";
+
+const MSG: Record<Lang, (name: string, email: string) => string> = {
+  ar: (n, e) =>
+    `مرحباً ${n} 👋\nصار عندك تطبيق OVE للموظفين: جدولك، إجازاتك، حضورك، والإشعارات.\n\n1) افتح الرابط: ${APP_URL}\n2) اضغط «أول مرة؟ أنشئ حسابك»\n3) سجّل بهذا الإيميل: ${e}\n4) أكّد الإيميل من الرسالة اللي توصلك\n\nنصيحة: أضف التطبيق للشاشة الرئيسية عشان يفتح مثل أي تطبيق.`,
+  en: (n, e) =>
+    `Hi ${n} 👋\nYou now have the OVE employee app: your schedule, leave, attendance and notifications.\n\n1) Open: ${APP_URL}\n2) Tap "First time? Create your account"\n3) Sign up with this email: ${e}\n4) Confirm the email from the message you receive\n\nTip: add it to your home screen so it opens like an app.`,
+  bn: (n, e) =>
+    `হ্যালো ${n} 👋\nএখন আপনার জন্য OVE কর্মী অ্যাপ: আপনার সময়সূচি, ছুটি, হাজিরা ও নোটিফিকেশন।\n\n১) লিংক খুলুন: ${APP_URL}\n২) ভাষা “বাংলা” বেছে নিন\n৩) “প্রথমবার? অ্যাকাউন্ট তৈরি করুন” চাপুন\n৪) এই ইমেইল দিয়ে নিবন্ধন করুন: ${e}\n৫) যে ইমেইল আসবে সেখান থেকে নিশ্চিত করুন\n\nপরামর্শ: অ্যাপটি হোম স্ক্রিনে যোগ করুন।`,
+  ne: (n, e) =>
+    `नमस्ते ${n} 👋\nअब तपाईंको लागि OVE कर्मचारी एप: तपाईंको तालिका, बिदा, हाजिरी र सूचनाहरू।\n\n१) लिंक खोल्नुहोस्: ${APP_URL}\n२) भाषा “नेपाली” छान्नुहोस्\n३) “पहिलो पटक? खाता बनाउनुहोस्” थिच्नुहोस्\n४) यो इमेलबाट दर्ता गर्नुहोस्: ${e}\n५) आएको इमेलबाट पुष्टि गर्नुहोस्\n\nसुझाव: एपलाई होम स्क्रिनमा थप्नुहोस्।`,
+};
+
+export function langOf(nat: string): Lang {
+  if (/بنغ|بنج|bang|beng/i.test(nat || "")) return "bn";
+  if (/نيب|nep/i.test(nat || "")) return "ne";
+  if (/غير/.test(nat || "")) return "en";
+  if (/سعود|saudi/i.test(nat || "")) return "ar";
+  return "en";
+}
+
+export function inviteText(e: {
+  name: string;
+  nat?: string;
+  email?: string;
+  nameEn?: string;
+}): string {
+  const email = e.email || "";
+  const lang = langOf(e.nat || "");
+  const main = MSG[lang](lang === "ar" ? e.name : e.nameEn || e.name, email);
+  return lang === "ar" ? main : `${main}\n\n— — —\n\n${MSG.ar(e.name, email)}`;
+}
+
+/** wa.me needs international digits only; Saudi local numbers (05…) become 9665…. */
+export function waLink(phone: string | undefined, text: string): string {
+  let d = (phone || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("05")) d = "966" + d.slice(1);
+  if (d.startsWith("9660")) d = "966" + d.slice(4);
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+}
