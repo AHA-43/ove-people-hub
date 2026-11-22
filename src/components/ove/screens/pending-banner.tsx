@@ -14,12 +14,12 @@ const count = async (t: string) => {
 
 /** Shows how many employee-app requests are waiting for a decision. Hidden when there are none. */
 export function PendingBanner() {
-  const [n, setN] = useState({ leave: 0, swap: 0 });
+  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0 });
   useEffect(() => {
     let alive = true;
     const load = () =>
-      Promise.all([count("leave_requests"), count("shift_swaps")])
-        .then(([leave, swap]) => alive && setN({ leave, swap }))
+      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests")])
+        .then(([leave, swap, adv]) => alive && setN({ leave, swap, adv }))
         .catch(() => {});
     load();
     const t = setInterval(load, 60_000);
@@ -28,10 +28,14 @@ export function PendingBanner() {
       clearInterval(t);
     };
   }, []);
-  if (!n.leave && !n.swap) return null;
-  const parts = [n.leave ? `${n.leave} طلب إجازة` : "", n.swap ? `${n.swap} طلب تبديل وردية` : ""]
+  if (!n.leave && !n.swap && !n.adv) return null;
+  const parts = [
+    n.leave ? `${n.leave} طلب إجازة` : "",
+    n.swap ? `${n.swap} طلب تبديل وردية` : "",
+    n.adv ? `${n.adv} طلب سلفة` : "",
+  ]
     .filter(Boolean)
-    .join(" و");
+    .join("، ");
   return (
     <Link
       to="/leave"
