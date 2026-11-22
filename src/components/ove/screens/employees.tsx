@@ -8,6 +8,7 @@ import { PageTitle, Bar, Inp, Sel, F, Grid, Modal, Tag, Rng } from "../ui";
 import { Table, Exports, Edit, Remove, Submit } from "./shared";
 import { toast } from "sonner";
 import { inviteText, waLink } from "@/lib/invite";
+import { DocsFill } from "./docs-fill";
 
 export function Employees() {
   const s = useStore();
@@ -162,6 +163,7 @@ export function Employees() {
           <Plus />
           إضافة موظف
         </Button>
+        <DocsFill />
         <Exports name="ove-employees" rows={rows} />
       </Bar>
       <div className="mt-5">
