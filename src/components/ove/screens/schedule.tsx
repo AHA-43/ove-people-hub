@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Copy, Send, RotateCcw, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Copy,
+  Send,
+  RotateCcw,
+  ArrowUp,
+  ArrowDown,
+  FileText,
+} from "lucide-react";
+import { toast } from "sonner";
+import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import {
@@ -39,6 +50,7 @@ export function Schedule() {
   const [to, setTo] = useState("2027-04");
   const [weekday, setWeekday] = useState("6");
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [copy, setCopy] = useState(false);
   const [src, setSrc] = useState(addD(wkStart(date), -7));
   const ws = wkStart(date);
@@ -57,9 +69,11 @@ export function Schedule() {
   );
   const pub = lastPub(ws),
     diff = pubDiff(ws);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const exported = employees.filter((e: any) => !isTestEmployee(e.name));
   const exportData = [
     ["الموظف", "التاريخ", "الحالة", "الفرع", "ملاحظات"],
-    ...employees.flatMap((e: any) =>
+    ...exported.flatMap((e: any) =>
       days.map((d) => [e.name, d, lblTxt(cellOf(e, d)), branchOn(e, d), cellOf(e, d)?.note]),
     ),
   ];
@@ -174,7 +188,63 @@ export function Schedule() {
           نشر أسبوع {ws}
         </Button>
         <div className="mt-3">
-          <Exports name="ove-schedule" rows={exportData} />
+          <Bar>
+            <Button
+              disabled={pdfBusy || !exported.length}
+              onClick={async () => {
+                setPdfBusy(true);
+                try {
+                  const place = br ? `جدول ${br}` : "جدول جميع الفروع";
+                  const period =
+                    mode === "day"
+                      ? `${DAYS[dd(date).getDay()]} ${date}`
+                      : mode === "week"
+                        ? `الأسبوع ${days[0]} إلى ${days[days.length - 1]}`
+                        : `شهر ${date.slice(0, 7)}`;
+                  const html = scheduleHtml({
+                    title: place,
+                    subtitle: `جدول الدوام · ${period}`,
+                    heads: [
+                      "الموظف",
+                      ...days.map((d) =>
+                        mode === "month"
+                          ? d.slice(8)
+                          : `${DAYS[dd(d).getDay()]} ${d.slice(8)}/${d.slice(5, 7)}`,
+                      ),
+                    ],
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    rows: exported.map((e: any) => ({
+                      name: e.name,
+                      cells: days.map((d) => {
+                        const c = cellOf(e, d);
+                        return {
+                          text: lblTxt(c),
+                          kind: !c
+                            ? "none"
+                            : c.t === "off"
+                              ? "off"
+                              : c.t === "leave"
+                                ? "leave"
+                                : "shift",
+                        };
+                      }),
+                    })),
+                    company: s.cfg.company || "OVE",
+                    generated: `صدر في ${new Date().toISOString().slice(0, 10)}`,
+                  });
+                  await downloadSchedulePdf(html, `ove-${br || "all"}-${days[0]}.pdf`);
+                } catch {
+                  toast.error("تعذّر إنشاء ملف PDF");
+                } finally {
+                  setPdfBusy(false);
+                }
+              }}
+            >
+              <FileText />
+              {pdfBusy ? "جاري التجهيز…" : "PDF"}
+            </Button>
+            <Exports name="ove-schedule" rows={exportData} />
+          </Bar>
         </div>
         {pub && (
           <Tag c={diff ? "t-o" : "t-g"}>
