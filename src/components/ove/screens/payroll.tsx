@@ -10,6 +10,8 @@ import { summarize } from "@/lib/hr";
 import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
 import { PageTitle, Bar, Inp, Sel, Tag } from "../ui";
 import { Table, Exports } from "./shared";
+import { suggestPenalties } from "@/lib/penalties";
+import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-panel";
 
 type Adv = {
   emp_id: string;
@@ -34,7 +36,7 @@ export function advanceInstallment(a: Adv, month: string) {
 }
 
 /** Absence deduction: daily wage = monthly gross / 30 (Saudi labour practice), per unexcused absence day. */
-export function payrollLine(e: any, absences: number, advance: number) {
+export function payrollLine(e: any, absences: number, advance: number, penalties = 0) {
   const basic = num(e.salary),
     housing = num(e.housing),
     transport = num(e.transport),
@@ -60,6 +62,8 @@ export function Payroll() {
   const [br, setBr] = useState("");
   const [advances, setAdvances] = useState<Adv[]>([]);
   const [busy, setBusy] = useState(false);
+  const [decided, setDecided] = useState<PenaltyRow[]>([]);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     (supabase.from as any)("advance_requests")
@@ -67,11 +71,27 @@ export function Payroll() {
       .eq("status", "approved")
       .then(({ data }: { data: Adv[] | null }) => setAdvances(data || []));
   }, []);
+  useEffect(() => {
+    penaltiesTable()
+      .select("id,emp_id,d,item,status,penalty,offence,amount")
+      .eq("month", month)
+      .then(({ data, error }: { data: PenaltyRow[] | null; error: unknown }) =>
+        setDecided(error ? [] : data || []),
+      );
+  }, [month, tick]);
 
   const emps = s.emps.filter(
     (e: any) => e.status !== "inactive" && !isTestEmployee(e.name) && (!br || e.branch === br),
   );
-  const sums = summarize(monthRows(month));
+  const rowsM = monthRows(month).filter(
+    (r: any) => !isTestEmployee(r.e.name) && r.e.status !== "inactive",
+  );
+  const sums = summarize(rowsM);
+  const suggestions = suggestPenalties(rowsM.filter((r: any) => !br || r.e.branch === br));
+  const penOf = (id: string) =>
+    decided
+      .filter((p) => p.emp_id === id && p.status === "approved")
+      .reduce((t, p) => t + +p.amount, 0);
   const absOf = (id: string) => (sums.find((x: any) => x.e.id === id) as any)?.absent || 0;
   const lines = emps.map((e: any) => ({
     e,
@@ -113,12 +133,14 @@ export function Payroll() {
   const exportRows = [
     heads,
     ...lines.map((l) => [l.e.name, ...cells(l)]),
-    ["الإجمالي", "", "", "", "", "", "", "", "", "", sar(total)],
+    ["الإجمالي", "", "", "", "", "", "", "", "", "", "", sar(total)],
   ];
 
   return (
     <>
-      <PageTitle sub="الراتب − خصم الغياب − قسط السلفة = الصافي">مسيّر الرواتب</PageTitle>
+      <PageTitle sub="الراتب − خصم الغياب − قسط السلفة − الجزاءات = الصافي">
+        مسيّر الرواتب
+      </PageTitle>
       <Bar>
         <Inp
           aria-label="الشهر"
@@ -170,6 +192,12 @@ export function Payroll() {
         </p>
       ) : null}
       <div className="mt-4">
+        <PenaltiesPanel
+          month={month}
+          suggestions={suggestions}
+          decided={decided}
+          onChange={() => setTick((t) => t + 1)}
+        />
         <Table heads={heads} empty={!lines.length}>
           {lines.map((l) => (
             <tr key={l.e.id}>
@@ -177,7 +205,7 @@ export function Payroll() {
               {cells(l).map((t, i) => (
                 <td
                   key={i}
-                  className={i === 9 ? "font-bold" : i === 7 || i === 8 ? "text-st-red" : undefined}
+                  className={i === 10 ? "font-bold" : i >= 7 && i <= 9 ? "text-st-red" : undefined}
                 >
                   {t}
                 </td>
@@ -186,7 +214,7 @@ export function Payroll() {
           ))}
           <tr>
             <td className="font-bold">الإجمالي</td>
-            <td colSpan={9} />
+            <td colSpan={10} />
             <td className="font-bold">
               <Tag c="t-g">{sar(total)}</Tag>
             </td>
@@ -194,8 +222,8 @@ export function Payroll() {
         </Table>
       </div>
       <p className="mt-4 text-xs text-muted-foreground">
-        خصم الغياب = (الإجمالي ÷ 30) × أيام الغياب غير المبرر. قسط السلفة يبدأ من الشهر التالي
-        لاعتمادها. المسيّر للمراجعة ولا يُرسل للموظفين.
+        خصم الغياب = (الإجمالي ÷ 30) × أيام الغياب غير المبرر. الجزاءات = المعتمدة فقط. قسط السلفة
+        يبدأ من الشهر التالي لاعتمادها. المسيّر للمراجعة ولا يُرسل للموظفين.
       </p>
     </>
   );
