@@ -8,6 +8,7 @@ import { branchOn, cellOf } from "@/lib/engine";
 import { change, guardDates } from "@/lib/hr";
 import { Card } from "../ui";
 import { Table } from "./shared";
+import { MGR_COLS, MgrOpinion, type MgrFields } from "./mgr-opinion";
 
 type Swap = {
   id: string;
@@ -16,7 +17,7 @@ type Swap = {
   d: string;
   note: string;
   created_at: string;
-};
+} & MgrFields;
 
 // shift_swaps is created by the employee-app phase-2 SQL and is not in the generated types yet.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,10 +31,13 @@ export function SwapRequests() {
   const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error } = await table()
-      .select("id,requester_emp,colleague_emp,d,note,created_at")
+    let res = await table().select("id,requester_emp,colleague_emp,d,note,created_at,${MGR_COLS}")
       .eq("status", "pending")
       .order("d", { ascending: true });
+    if (res.error) res = await table().select("id,requester_emp,colleague_emp,d,note,created_at")
+      .eq("status", "pending")
+      .order("d", { ascending: true });
+    const { data, error } = res;
     if (error) {
       // Table not created yet: hide the panel instead of showing an error.
       setMissing(true);
@@ -117,7 +121,7 @@ export function SwapRequests() {
 
   return (
     <Card title={`طلبات تبديل وردية من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
-      <Table heads={["اليوم", "الموظف ووردية", "الزميل ووردية", "ملاحظة", ""]}>
+      <Table heads={["اليوم", "الموظف ووردية", "الزميل ووردية", "ملاحظة", "رأي المدير", ""]}>
         {rows.map((r) => {
           const a = emp(r.requester_emp);
           const b = emp(r.colleague_emp);
@@ -137,6 +141,9 @@ export function SwapRequests() {
                 </span>
               </td>
               <td className="max-w-48 whitespace-normal text-sm">{r.note}</td>
+              <td>
+                <MgrOpinion r={r} />
+              </td>
               <td>
                 <div className="flex gap-2">
                   <Button size="sm" disabled={busy === r.id} onClick={() => approve(r)}>

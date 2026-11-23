@@ -14,12 +14,12 @@ const count = async (t: string) => {
 
 /** Pending employee-app requests, refreshed every minute. */
 export function usePending() {
-  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0 });
+  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0, docs: 0, perm: 0, letter: 0 });
   useEffect(() => {
     let alive = true;
     const load = () =>
-      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests")])
-        .then(([leave, swap, adv]) => alive && setN({ leave, swap, adv }))
+      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests"), count("emp_documents"), count("permission_requests"), count("letter_requests")])
+        .then(([leave, swap, adv, docs, perm, letter]) => alive && setN({ leave, swap, adv, docs, perm, letter }))
         .catch(() => {});
     load();
     const t = setInterval(load, 60_000);
@@ -34,11 +34,14 @@ export function usePending() {
 /** Shows how many employee-app requests are waiting for a decision. Hidden when there are none. */
 export function PendingBanner() {
   const n = usePending();
-  if (!n.leave && !n.swap && !n.adv) return null;
+  if (!n.leave && !n.swap && !n.adv && !n.docs && !n.perm && !n.letter) return null;
   const parts = [
     n.leave ? `${n.leave} طلب إجازة` : "",
     n.swap ? `${n.swap} طلب تبديل وردية` : "",
     n.adv ? `${n.adv} طلب سلفة` : "",
+    n.docs ? `${n.docs} مستند للمراجعة` : "",
+    n.perm ? `${n.perm} طلب استئذان` : "",
+    n.letter ? `${n.letter} طلب خطاب` : "",
   ]
     .filter(Boolean)
     .join("، ");

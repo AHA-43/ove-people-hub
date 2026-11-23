@@ -8,6 +8,7 @@ import { uid, addD } from "@/lib/engine";
 import { change, guardDates, leaveDays } from "@/lib/hr";
 import { Card, Tag } from "../ui";
 import { Table } from "./shared";
+import { MGR_COLS, MgrOpinion, type MgrFields } from "./mgr-opinion";
 
 type Req = {
   id: string;
@@ -17,7 +18,7 @@ type Req = {
   to_d: string;
   reason: string;
   created_at: string;
-};
+} & MgrFields;
 
 // leave_requests is created by the employee-app SQL and is not in the generated types yet.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,10 +32,10 @@ export function LeaveRequests() {
   const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error } = await table()
-      .select("id,emp_id,type,from_d,to_d,reason,created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true });
+    // Manager opinion columns come from 017; fall back silently if they are not there yet.
+    let res = await table().select("id,emp_id,type,from_d,to_d,reason,created_at,${MGR_COLS}").eq("status", "pending").order("created_at", { ascending: true });
+    if (res.error) res = await table().select("id,emp_id,type,from_d,to_d,reason,created_at").eq("status", "pending").order("created_at", { ascending: true });
+    const { data, error } = res;
     if (error) {
       // Table not created yet: hide the panel instead of showing an error.
       setMissing(true);
@@ -101,7 +102,7 @@ export function LeaveRequests() {
 
   return (
     <Card title={`طلبات إجازة من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
-      <Table heads={["الموظف", "النوع", "من", "إلى", "الأيام", "السبب", ""]}>
+      <Table heads={["الموظف", "النوع", "من", "إلى", "الأيام", "السبب", "رأي المدير", ""]}>
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="font-semibold">{nameOf(r.emp_id)}</td>
@@ -112,6 +113,9 @@ export function LeaveRequests() {
             <td>{r.to_d}</td>
             <td>{leaveDays(r.from_d, r.to_d)}</td>
             <td className="max-w-48 whitespace-normal text-sm">{r.reason}</td>
+            <td>
+              <MgrOpinion r={r} />
+            </td>
             <td>
               <div className="flex gap-2">
                 <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, true)}>
