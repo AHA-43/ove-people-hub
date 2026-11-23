@@ -33,6 +33,13 @@ const PHONE: Record<Lang, (phone: string, code: string) => string> = {
     `📱 इमेल बिना मोबाइल नम्बरबाट दर्ता गर्नुहोस्:\nलिंक: ${APP_URL}\n→ «मोबाइलबाट दर्ता» → तपाईंको नम्बर ${p} → निमन्त्रणा कोड: ${c} → पासवर्ड छान्नुहोस्।\n(कोड ७ दिन, एक पटक मात्र)`,
 };
 
+const GUIDE: Record<Lang, string> = {
+  ar: "طريقة إضافة التطبيق للشاشة الرئيسية",
+  en: "How to add the app to your Home Screen",
+  bn: "অ্যাপটি হোম স্ক্রিনে যোগ করার নিয়ম",
+  ne: "एपलाई होम स्क्रिनमा थप्ने तरिका",
+};
+
 /** Invite in the employee's language plus Arabic. With a code, the mobile sign-up steps are added (or used alone if there is no email). */
 export function inviteText(
   e: { name: string; nat?: string; email?: string; nameEn?: string; phone?: string },
@@ -45,7 +52,7 @@ export function inviteText(
     if (code && e.phone) parts.push(PHONE[l](e.phone, code));
     return parts.join("\n\n");
   };
-  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name);
+  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name) + `\n\n📲 ${GUIDE[lang]}: ${APP_URL}/guide/${lang}.pdf`;
   return lang === "ar" ? main : `${main}\n\n— — —\n\n${one("ar", e.name)}`;
 }
 
