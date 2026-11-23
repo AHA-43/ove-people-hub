@@ -106,7 +106,7 @@ export function parsePunches(arr) { return arr.map(function (s) { return new Dat
 export function analyze(e, D, rec) {
   var sh = shiftOn(e, D), flags = [], info = [];
   var r = { e: e, d: D, sh: sh, punches: rec.p.slice().sort(), inT: null, outT: null, brOut: null, brIn: null, brMin: 0, brDoc: false, presence: 0, work: 0, late: 0, over: 0, early: 0, extra: 0, flags: flags, info: info, conf: 'عالية', man: !!rec.man, appr: rec.appr || null, needs: false } as any;
-  if (!sh) { flags.push('لا توجد وردية معرّفة'); r.conf = 'منخفضة'; r.needs = true; return r }
+  if (!sh) { flags.push('لا توجد دوام معرّف'); r.conf = 'منخفضة'; r.needs = true; return r }
   var T = shiftTimes(D, sh), S0 = T.S0, E0 = T.E0, mid = new Date((+S0 + +E0) / 2);
   var P = parsePunches(r.punches), n = P.length, inT = null, outT = null;
   if (rec.man) { inT = rec.man.in ? new Date(rec.man.in) : null; outT = rec.man.out ? new Date(rec.man.out) : null; info.push('تعديل يدوي') }
@@ -130,7 +130,7 @@ export function analyze(e, D, rec) {
   }
   r.inT = inT; r.outT = outT;
   if (inT) { r.late = Math.max(0, Math.round((inT - S0) / 6e4)); r.over = Math.max(0, r.late - graceOf(e)) }
-  if (r.late > 120 && !rec.man) { flags.push('وقت الدخول بعيد عن الوردية المجدولة (وردية مختلفة أو تغيير غير مسجل؟)'); if (r.conf === 'عالية') r.conf = 'متوسطة' }
+  if (r.late > 120 && !rec.man) { flags.push('وقت الدخول بعيد عن الدوام المجدول (دوام مختلف أو تغيير غير مسجل؟)'); if (r.conf === 'عالية') r.conf = 'متوسطة' }
   if (outT) { var em = Math.round((E0 - outT) / 6e4); if (em > 0) r.early = em; else r.extra = -em }
   if (inT && outT) { r.presence = Math.round((outT - inT) / 6e4); r.work = r.presence - (r.brDoc ? r.brMin : 0) }
   // Owner rule (2026-11-22): up to 20 minutes late or early is tolerated and shown as a note, not an exception.
@@ -209,10 +209,10 @@ export function weekConflicts(ws) {
       var c = cs[i], p = cs[i - 1];
       if (c && c.t === 'off') offs++;
       if (c && c.t === 'shift' && leaveOn(e.id, all[i]) && S.roster[e.id + '|' + all[i]]) out.push(e.name + ': مجدول دوام وهو في إجازة (' + all[i] + ')');
-      if (c && c.t === 'shift' && shiftDur(c) > 720) out.push(e.name + ': وردية أطول من 12 ساعة (' + all[i] + ')');
+      if (c && c.t === 'shift' && shiftDur(c) > 720) out.push(e.name + ': دوام أطول من 12 ساعة (' + all[i] + ')');
       if (c && p && c.t === 'shift' && p.t === 'shift') {
         var pe = shiftTimes(all[i - 1], p).E0, cs0 = shiftTimes(all[i], c).S0, rest = (cs0 - pe) / 36e5;
-        if (rest < S.cfg.minRest) out.push(e.name + ': راحة ' + (Math.round(rest * 10) / 10) + ' ساعة فقط بين وردية ' + all[i - 1] + ' ووردية ' + all[i] + ' (الحد المعرّف ' + S.cfg.minRest + ')');
+        if (rest < S.cfg.minRest) out.push(e.name + ': راحة ' + (Math.round(rest * 10) / 10) + ' ساعة فقط بين دوام ' + all[i - 1] + ' ودوام ' + all[i] + ' (الحد المعرّف ' + S.cfg.minRest + ')');
       }
     }
     if (e.nat === 'سعودي' && offs === 0 && !cs.slice(1).some(function (c) { return c && c.t === 'leave' })) out.push(e.name + ': لا يوجد يوم راحة هذا الأسبوع (سعودي)');

@@ -50,6 +50,15 @@ export function advanceInstallment(a: Adv, month: string) {
   return Math.round((num(a.amount) / a.months) * 100) / 100;
 }
 
+/** Employee share of social insurance (GOSI): 9.75% of basic + housing, Saudis only, capped at a 45,000 wage.
+ *  `e.gosi === false` marks someone not registered (e.g. an owner / partner). */
+export const GOSI_RATE = 0.0975;
+export function gosiOf(e: any) {
+  if (e.nat !== "سعودي" || e.gosi === false) return 0;
+  const wage = Math.min(45000, num(e.salary) + num(e.housing));
+  return Math.round(wage * GOSI_RATE * 100) / 100;
+}
+
 /** Absence deduction: daily wage = monthly gross / 30 (Saudi labour practice), per unexcused absence day. */
 export function payrollLine(e: any, absences: number, advance: number, penalties = 0) {
   const basic = num(e.salary),
@@ -59,6 +68,7 @@ export function payrollLine(e: any, absences: number, advance: number, penalties
   const gross = basic + housing + transport + other;
   const absenceDed = Math.round((gross / 30) * absences * 100) / 100;
   const pen = Math.round(penalties * 100) / 100;
+  const gosi = gosiOf(e);
   return {
     basic,
     housing,
@@ -69,7 +79,8 @@ export function payrollLine(e: any, absences: number, advance: number, penalties
     absenceDed,
     advance,
     penalties: pen,
-    net: Math.round((gross - absenceDed - advance - pen) * 100) / 100,
+    gosi,
+    net: Math.round((gross - absenceDed - advance - pen - gosi) * 100) / 100,
   };
 }
 
@@ -100,7 +111,7 @@ export function Payroll() {
       .maybeSingle()
       .then(({ data, error }: { data: Run | null; error: unknown }) => alive && setRun(error ? null : data));
     (supabase.from as any)("payslips")
-      .select("emp_id,basic,housing,transport,other_allow,gross,absence_days,absence_ded,advance,penalties,net")
+      .select("emp_id,basic,housing,transport,other_allow,gross,absence_days,absence_ded,advance,penalties,net,details")
       .eq("month", month)
       .then(({ data, error }: { data: Slip[] | null; error: unknown }) => alive && setSlips(error ? [] : data || []));
     return () => {
@@ -153,6 +164,7 @@ export function Payroll() {
             absenceDed: +p.absence_ded,
             advance: +p.advance,
             penalties: +p.penalties,
+            gosi: +((p as any).details?.gosi || 0),
             net: +p.net,
           };
         })
@@ -177,7 +189,7 @@ export function Payroll() {
         advance: l.advance,
         penalties: l.penalties,
         net: l.net,
-        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "" },
+        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "", gosi: l.gosi },
       }));
       const { data, error } = await (supabase.rpc as any)("hr_close_payroll", { p_month: month, p_rows: rows, p_note: "" });
       if (error) throw error;
@@ -219,6 +231,7 @@ export function Payroll() {
     "خصم الغياب",
     "قسط السلفة",
     "الجزاءات",
+    "التأمينات",
     "الصافي",
   ];
   const cells = (l: any) => [
@@ -232,17 +245,18 @@ export function Payroll() {
     sar(l.absenceDed),
     sar(l.advance),
     sar(l.penalties),
+    sar(l.gosi || 0),
     sar(l.net),
   ];
   const exportRows = [
     heads,
     ...lines.map((l: any) => [l.e.name, ...cells(l)]),
-    ["الإجمالي", "", "", "", "", "", "", "", "", "", "", "", sar(total)],
+    ["الإجمالي", "", "", "", "", "", "", "", "", "", "", "", "", sar(total)],
   ];
 
   return (
     <>
-      <PageTitle sub="الراتب − خصم الغياب − قسط السلفة − الجزاءات = الصافي">
+      <PageTitle sub="الراتب − خصم الغياب − قسط السلفة − الجزاءات − التأمينات (9.75% للسعوديين) = الصافي">
         مسيّر الرواتب
       </PageTitle>
       <Bar>

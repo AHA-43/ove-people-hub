@@ -28,3 +28,16 @@ describe("payroll", () => {
     expect(advanceInstallment({ ...a, status: "pending" }, "2026-12")).toBe(0);
   });
 });
+
+describe("GOSI (social insurance)", () => {
+  it("deducts 9.75% of basic + housing for Saudis, matching Foodics (4,000 → 3,610)", () => {
+    const l = payrollLine({ nat: "سعودي", salary: 4000 }, 0, 0);
+    expect(l.gosi).toBe(390);
+    expect(l.net).toBe(3610);
+    expect(payrollLine({ nat: "سعودي", salary: 3000 }, 0, 0).net).toBe(2707.5);
+  });
+  it("skips non-Saudis and people marked as not registered", () => {
+    expect(payrollLine({ nat: "بنجلاديشي", salary: 1000, housing: 200 }, 0, 0).gosi).toBe(0);
+    expect(payrollLine({ nat: "سعودي", salary: 6000, otherAllow: 3000, gosi: false }, 0, 0).net).toBe(9000);
+  });
+});
