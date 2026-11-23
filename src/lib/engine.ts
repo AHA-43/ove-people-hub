@@ -142,8 +142,12 @@ export function analyze(e, D, rec) {
   return r;
 }
 export function leaveOn(id, D) { return S.leaves.find(function (l) { return l.emp === id && l.from <= D && D <= l.to }) }
+/** Latest day that has any imported fingerprint record (YYYY-MM-DD), or '' when nothing is imported. */
+export function lastAttDate() { var mx = ''; Object.keys(S.att).forEach(function (k) { var d = k.slice(k.indexOf('|') + 1); if (d > mx) mx = d }); return mx }
 export function monthRows(m) {
   var rows = []; if (!S.months[m]) return rows;
+  // Days after the last imported fingerprint day are not known yet: never count them as absences.
+  var last = lastAttDate();
   var N = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), has = {};
   Object.keys(S.att).forEach(function (k) { if (k.indexOf('|' + m) > -1) has[S.att[k].e] = 1 });
   S.emps.forEach(function (e) {
@@ -153,6 +157,7 @@ export function monthRows(m) {
       if (D > TODAY) continue;
       if (e.start && D < e.start) continue;
       if (rec) { var r = analyze(e, D, rec); r.k = k; rows.push(r); continue }
+      if (!last || D > last) continue;
       if (!shiftOn(e, D)) continue;
       var ov = S.ov[k], lv = leaveOn(e.id, D), st, ok = true;
       var ro = S.roster[k];

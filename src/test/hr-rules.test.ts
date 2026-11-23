@@ -134,11 +134,19 @@ describe("Reference attendance rules", () => {
       d: "2026-11-01",
       p: ["2026-11-01T06:00", "2026-11-01T14:00"],
     };
-    const r = monthRows("2026-11").find((r: any) => r.d === "2026-11-02");
+    // 2026-11-02 was imported (another employee punched), but e1 has no record that day.
+    S.att["e9|2026-11-02"] = { e: "e9", d: "2026-11-02", p: ["2026-11-02T06:00"] };
+    const r = monthRows("2026-11").find((r: any) => r.d === "2026-11-02" && r.e.id === "e1");
     if (!r) throw new Error("Expected an absence row for 2026-11-02");
     expect(r.status).toBe("غياب (للمراجعة)");
     expect(r.needs).toBe(true);
     expect(r.deduction).toBeUndefined();
+  });
+  it("does not count days after the last imported fingerprint day as absences", () => {
+    S.months["2026-11"] = {};
+    S.att["e1|2026-11-01"] = { e: "e1", d: "2026-11-01", p: ["2026-11-01T06:00", "2026-11-01T14:00"] };
+    const after = monthRows("2026-11").filter((r: any) => r.e.id === "e1" && r.d > "2026-11-01");
+    expect(after).toHaveLength(0);
   });
 });
 describe("Documents and schedule", () => {
