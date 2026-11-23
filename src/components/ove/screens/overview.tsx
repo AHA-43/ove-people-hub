@@ -23,6 +23,7 @@ export function Dashboard() {
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
   const date = new Intl.DateTimeFormat('ar-SA',{ dateStyle:'full',calendar:'gregory' }).format(new Date(TODAY+'T12:00:00'));
+  const hijri = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{ day:'numeric', month:'long', year:'numeric' }).format(new Date(TODAY+'T12:00:00')); } catch { return ''; } })();
   const imported = !!s.months[TODAY.slice(0,7)];
   return <>
     <section className="hero-forest relative mb-5 overflow-hidden rounded-[2rem] p-6 shadow-lift md:p-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -30,7 +31,7 @@ export function Dashboard() {
       <div className="pointer-events-none absolute -bottom-20 start-1/3 size-56 rounded-full bg-white/5" />
       <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
         <div className="flex-1">
-          <p className="text-sm text-white/65">{date}</p>
+          <p className="text-sm text-white/65">{date}{hijri && <span className="text-white/50"> · {hijri}</span>}</p>
           <h1 className="mt-1 text-3xl font-bold md:text-4xl">{greet} 👋</h1>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-white/75">لوحة الموارد البشرية لـ OVE Café · {active.length} موظفاً على رأس العمل في {s.cfg.branches.length} فروع.</p>
           <div className="mt-5 flex flex-wrap gap-2">
