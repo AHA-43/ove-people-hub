@@ -308,13 +308,13 @@ export function Payroll() {
           <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Wallet className="size-5" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-56 flex-1">
             <div className="font-semibold text-primary">لم تُعتمد رواتب {month} بعد</div>
             <div className="text-xs text-muted-foreground">
               بعد المراجعة اعتمدها: تُحفظ قسيمة لكل موظف ويوصله إشعار يشوف فيه تفاصيل راتبه.
             </div>
           </div>
-          <Button disabled={!toPay.length} onClick={() => setConfirm("pay")} className="shadow-glow">
+          <Button disabled={!toPay.length} onClick={() => setConfirm("pay")} className="w-full shadow-glow sm:w-auto">
             <BadgeCheck />
             اعتماد وصرف الرواتب
           </Button>
