@@ -49,9 +49,9 @@ export const dailyWage = (e: any) =>
 export function penaltyAmount(code: string, e: any) {
   const daily = dailyWage(e);
   const pct = code.match(/^P(\d+)$/);
-  if (pct) return Math.round(daily * (+pct[1] / 100) * 100) / 100;
+  if (pct) return Math.round(daily * (+pct[1]! / 100) * 100) / 100;
   const days = code.match(/^D(\d)$/);
-  if (days) return Math.round(daily * +days[1] * 100) / 100;
+  if (days) return Math.round(daily * +days[1]! * 100) / 100;
   if (code === "PROMO") return Math.round(daily * 5 * 100) / 100;
   return 0;
 }
@@ -77,7 +77,7 @@ export function suggestPenalties(rows: any[]): Suggestion[] {
     for (const item of itemFor(r)) {
       const k = `${r.e.id}|${item}`;
       const step = Math.min(4, (seen[k] = (seen[k] || 0) + 1));
-      const code = ITEMS[item].codes[step - 1];
+      const code = ITEMS[item]!.codes[step - 1]!;
       out.push({
         key: `${r.e.id}|${r.d}|${item}`,
         e: r.e,
@@ -85,7 +85,7 @@ export function suggestPenalties(rows: any[]): Suggestion[] {
         item,
         step,
         code,
-        offence: ITEMS[item].offence,
+        offence: ITEMS[item]!.offence,
         penalty: LABEL[code] || code,
         amount: penaltyAmount(code, r.e),
       });

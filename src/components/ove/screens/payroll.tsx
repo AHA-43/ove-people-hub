@@ -103,8 +103,8 @@ export function Payroll() {
         .reduce((t, a) => t + advanceInstallment(a, month), 0),
     ),
   }));
-  const missing = lines.filter((l) => !l.gross).length;
-  const total = lines.reduce((t, l) => t + l.net, 0);
+  const missing = lines.filter((l: any) => !l.gross).length;
+  const total = lines.reduce((t: number, l: any) => t + l.net, 0);
   const heads = [
     "الموظف",
     "الفرع",
@@ -132,7 +132,7 @@ export function Payroll() {
   ];
   const exportRows = [
     heads,
-    ...lines.map((l) => [l.e.name, ...cells(l)]),
+    ...lines.map((l: any) => [l.e.name, ...cells(l)]),
     ["الإجمالي", "", "", "", "", "", "", "", "", "", "", sar(total)],
   ];
 
@@ -165,7 +165,7 @@ export function Payroll() {
                 title: br ? `مسيّر الرواتب · ${br}` : "مسيّر الرواتب",
                 subtitle: `شهر ${month} · الإجمالي ${sar(total)} ريال`,
                 heads,
-                rows: lines.map((l) => ({
+                rows: lines.map((l: any) => ({
                   name: l.e.name,
                   cells: cells(l).map((t) => ({ text: t, kind: "shift" as const })),
                 })),
@@ -199,7 +199,7 @@ export function Payroll() {
           onChange={() => setTick((t) => t + 1)}
         />
         <Table heads={heads} empty={!lines.length}>
-          {lines.map((l) => (
+          {lines.map((l: any) => (
             <tr key={l.e.id}>
               <td className="font-semibold whitespace-nowrap">{l.e.name}</td>
               {cells(l).map((t, i) => (

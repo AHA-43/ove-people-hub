@@ -51,7 +51,7 @@ export function inviteText(
 
 /** 6-digit invite code and its hash (only the hash is stored; the code goes to the employee). */
 export async function newInviteCode(empId: string) {
-  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const n = (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 1000000;
   const code = String(n).padStart(6, "0");
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${empId}:${code}`));
   const hash = Array.from(new Uint8Array(buf))

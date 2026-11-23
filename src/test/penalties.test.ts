@@ -28,10 +28,10 @@ describe("penalty suggestions", () => {
       ["2026-11-03", 3, 2, "P15"],
       ["2026-11-05", 5, 1, "P25"],
     ]);
-    expect(s[0].amount).toBe(10);
+    expect(s[0]!.amount).toBe(10);
   });
   it("suggests the absence item only for unexcused absences, and skips approved cases", () => {
-    expect(suggestPenalties([row("2026-11-02", { absent: true, needs: true })])[0].code).toBe("D2");
+    expect(suggestPenalties([row("2026-11-02", { absent: true, needs: true })])[0]!.code).toBe("D2");
     expect(suggestPenalties([row("2026-11-02", { absent: true, needs: false })])).toHaveLength(0);
     expect(
       suggestPenalties([row("2026-11-02", { early: 40, appr: { early: true } })]),

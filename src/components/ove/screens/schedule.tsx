@@ -42,10 +42,10 @@ import { Table, Exports, Submit } from "./shared";
 function shiftKind(e: any, days: string[]): "am" | "pm" | undefined {
   const starts = days
     .map((d) => cellOf(e, d))
-    .filter((c) => c && c.t === "shift" && c.in)
+    .filter((c): c is NonNullable<typeof c> => !!(c && c.t === "shift" && c.in))
     .map((c) => {
-      const [h, m] = String(c.in).split(":").map(Number);
-      return h * 60 + (m || 0);
+      const [h = 0, m = 0] = String(c.in).split(":").map(Number);
+      return h * 60 + m;
     });
   if (!starts.length) return undefined;
   const am = starts.filter((m) => m >= 240 && m < 720).length;
@@ -237,10 +237,10 @@ export function Schedule() {
                     rows: exported
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       .map((e: any) => ({ e, shift: shiftKind(e, days) }))
-                      .sort((a, b) =>
+                      .sort((a: any, b: any) =>
                         a.shift === b.shift ? 0 : a.shift === "am" ? -1 : b.shift === "am" ? 1 : 0,
                       )
-                      .map(({ e, shift }) => ({
+                      .map(({ e, shift }: any) => ({
                         shift,
                         name: e.name,
                         cells: days.map((d) => {
