@@ -114,9 +114,70 @@ export function Contracts() {
   return <><PageTitle>العقود</PageTitle><div className="mb-5 grid gap-3 sm:grid-cols-3"><Kpi icon={Landmark} tone="forest" n={money(liability)} label="مخصص نهاية الخدمة (ريال)" hint="لو انتهت كل العقود اليوم · المادة 84" /><Kpi icon={CalendarClock} tone="gold" n={s.emps.filter((e: any) => e.status !== 'inactive' && cstat(e).d <= 60).length} label="عقود تنتهي خلال 60 يوماً" /><Kpi icon={AlertTriangle} tone="red" n={missingEos} label="بدون تاريخ مباشرة أو راتب" hint="مطلوبة لحساب نهاية الخدمة" /></div><Bar><Inp className="max-w-sm" placeholder="بحث بالاسم" value={q} onChange={e => setQ(e.target.value)} /><Exports name="ove-contracts" rows={[[ 'الموظف','نوع العقد','بداية','نهاية','الحالة','مدة الخدمة (يوم)','نهاية الخدمة','عند الاستقالة' ],...list.map((e: any) => { const r = eosOf(e); return [e.name,e.ctype,e.start,e.end,cstat(e).t,r?.days ?? '',r?.full ?? '',r?.resignation ?? ''] })]} /></Bar><div className="mt-4"><Table heads={['الموظف','النوع','البداية','النهاية','الحالة','مدة الخدمة','نهاية الخدمة','']} empty={!list.length}>{list.map((e: any) => { const r = eosOf(e); return <tr key={e.id}><td className="font-medium">{e.name}</td><td>{e.ctype || '—'}</td><td>{e.start || '—'}</td><td>{e.end || '—'}</td><td><Tag c={cstat(e).c}>{cstat(e).t}</Tag></td><td className="whitespace-nowrap">{r ? serviceLabel(r.days) : <span className="text-xs text-muted-foreground">لا يوجد تاريخ مباشرة</span>}</td><td className="whitespace-nowrap">{r && r.wage ? <><div className="font-semibold text-primary">{money(r.full)} ريال</div><div className="text-[11px] text-muted-foreground">عند الاستقالة: {money(r.resignation)}</div></> : <span className="text-xs text-muted-foreground">{r ? 'الراتب غير مسجّل' : '—'}</span>}</td><td><Edit onClick={() => setDraft({id:e.id,start:e.start || '',end:e.end || '',verify:!!e.verify})} /></td></tr> })}</Table><p className="mt-3 text-xs text-muted-foreground">نهاية الخدمة حسب نظام العمل: نصف راتب شهر عن كل سنة من أول 5 سنوات، وراتب شهر كامل عن كل سنة بعدها، وكسور السنة بنسبتها، على آخر أجر (الأساسي + البدلات). عند الاستقالة: لا شيء قبل سنتين، الثلث من 2 إلى 5، الثلثان من 5 إلى 10، كاملة بعد 10. أيام الإجازة بدون راتب لا تُحسب من الخدمة.</p></div><h2 className="font-semibold text-primary mt-8 mb-3">سجل التجديدات</h2><Table heads={['الموظف','التاريخ','النهاية السابقة','النهاية الجديدة']} empty={!s.clog.length}>{s.clog.slice().reverse().map((l: any,i: number) => <tr key={i}><td>{s.emps.find((e: any) => e.id === l.emp)?.name || 'موظف محذوف'}</td><td>{l.date}</td><td>{l.from || '—'}</td><td>{l.to}</td></tr>)}</Table><Modal title="تحديث العقد" open={!!draft} onClose={() => setDraft(null)}>{draft && <form className="space-y-4" onSubmit={async ev => { ev.preventDefault(); if (draft.end && draft.start && draft.end < draft.start) return; setBusy(true); const ok = await change('تحديث عقد',s.emps.find((e: any) => e.id === draft.id)?.name || '',() => { const e = s.emps.find((e: any) => e.id === draft.id); if (!e) return; if (e.end !== draft.end) s.clog.push({id:uid(),emp:e.id,date:TODAY,from:e.end,to:draft.end}); Object.assign(e,draft); }); setBusy(false); if (ok) setDraft(null); }}><F label="بداية العقد"><Inp type="date" value={draft.start} onChange={e => setDraft({...draft,start:e.target.value})} /></F><F label="نهاية العقد"><Inp type="date" min={draft.start} value={draft.end} onChange={e => setDraft({...draft,end:e.target.value})} /></F><F label="يحتاج تحقق"><input type="checkbox" checked={draft.verify} onChange={e => setDraft({...draft,verify:e.target.checked})} /></F><Submit busy={busy} /></form>}</Modal></>;
 }
 export function Organization() {
-  const s = useStore(); const groups = [...s.cfg.branches,'إدارة','جزئي / مقابل شهري'];
-  return <><PageTitle sub={s.cfg.company}>الهيكل التنظيمي</PageTitle><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">{groups.map((g: string) => { const list = s.emps.filter((e: any) => e.status !== 'inactive' && (s.cfg.branches.includes(g) ? e.branch === g && e.cat === 'موظف فرع' : e.cat === g)); return <section key={g}><h2 className="border-b-2 border-sage pb-3 font-semibold text-primary">{g} <span className="text-muted-foreground">· {list.length}</span></h2>{list.length ? list.map((e: any) => <div key={e.id} className="py-4 border-b"><div className="font-semibold">{e.name}</div><div className="text-sm text-muted-foreground">{e.position || e.cat}{e.mgr && ` · يتبع ${e.mgr}`}</div></div>) : <Empty>لا يوجد موظفون</Empty>}</section>; })}</div></>;
+  const s = useStore();
+  const active = s.emps.filter((e: any) => e.status !== 'inactive' && !/تجريبي|اختبار|test/i.test(e.name));
+    const managers = active.filter((e: any) => e.role === 'branch_manager' || active.some((x: any) => x.mgr === e.id));
+  const admin = active.filter((e: any) => e.cat === 'إدارة' && !managers.includes(e));
+  const parttime = active.filter((e: any) => e.cat === 'جزئي / مقابل شهري');
+  const branches = (s.cfg.branches as string[]).map((b) => ({ b, list: active.filter((e: any) => e.branch === b && e.cat === 'موظف فرع') }));
+  const total = active.length;
+  return <>
+    <PageTitle sub={`${s.cfg.company} · ${total} موظف`}>الهيكل التنظيمي</PageTitle>
+    <div className="flex flex-col items-center">
+      <OrgNode tone="root" title="المالك" sub="OVE Café" icon={Landmark} />
+      <Stem />
+      {managers.map((m: any) => <div key={m.id} className="flex flex-col items-center"><OrgNode tone="mgr" title={m.name} sub={m.position || 'مدير الفروع'} initials={m.name.charAt(0)} badge={`يتبعه ${active.filter((x: any) => x.mgr === m.id).length}`} /><Stem /></div>)}
+      <div className="hidden h-0.5 w-full max-w-5xl rounded bg-olive/60 md:block" />
+    </div>
+    <div className="mt-0 grid gap-5 md:grid-cols-3">
+      {branches.map(({ b, list }) => {
+        const am = list.filter((e: any) => isAm(e)).length;
+        return <section key={b} className="flex flex-col items-center">
+          <Stem />
+          <div className="w-full overflow-hidden rounded-3xl border border-black/5 bg-card shadow-soft">
+            <div className="hero-forest flex items-center gap-3 px-4 py-3">
+              <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-white/15"><Store className="size-5" /></span>
+              <div className="flex-1"><div className="font-bold">{b}</div><div className="text-xs text-white/70">{list.length} موظف · صباحي {am} · مسائي {list.length - am}</div></div>
+            </div>
+            <ul className="divide-y divide-black/5">
+              {list.map((e: any) => <Person key={e.id} e={e} />)}
+              {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">لا يوجد موظفون</li>}
+            </ul>
+          </div>
+        </section>;
+      })}
+    </div>
+    {(admin.length > 0 || parttime.length > 0) && <div className="mt-8 grid gap-5 md:grid-cols-2">
+      {[['الإدارة', admin], ['جزئي / مقابل شهري', parttime]].filter(([, l]) => (l as any[]).length).map(([t, l]) => <section key={t as string} className="overflow-hidden rounded-3xl border border-black/5 bg-card shadow-soft">
+        <div className="flex items-center gap-2 border-b border-black/5 bg-accent/40 px-4 py-3 font-bold text-primary"><Users className="size-4" />{t as string} <span className="text-sm text-muted-foreground">· {(l as any[]).length}</span></div>
+        <ul className="divide-y divide-black/5">{(l as any[]).map((e: any) => <Person key={e.id} e={e} />)}</ul>
+      </section>)}
+    </div>}
+  </>;
 }
+
+const isAm = (e: any) => { const h = +String(e.shiftIn || '').slice(0, 2); return h >= 4 && h < 12; };
+function Stem() { return <div className="h-6 w-0.5 bg-olive/60" />; }
+function OrgNode({ title, sub, tone, icon: Icon, initials, badge }: { title: string; sub: string; tone: 'root' | 'mgr'; icon?: ComponentType<{ className?: string }>; initials?: string; badge?: string }) {
+  return <div className={`flex min-w-64 items-center gap-3 rounded-3xl px-5 py-4 shadow-lift ${tone === 'root' ? 'hero-forest' : 'border border-olive/40 bg-card'}`}>
+    <span className={`inline-flex size-12 items-center justify-center rounded-2xl text-lg font-bold ${tone === 'root' ? 'bg-white/15 text-white' : 'bg-primary text-primary-foreground'}`}>{Icon ? <Icon className="size-6" /> : initials}</span>
+    <div className="flex-1"><div className={`font-bold ${tone === 'root' ? '' : 'text-primary'}`}>{title}</div><div className={`text-xs ${tone === 'root' ? 'text-white/70' : 'text-muted-foreground'}`}>{sub}</div></div>
+    {badge && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-primary">{badge}</span>}
+  </div>;
+}
+function Person({ e, mgr }: { e: any; mgr?: string }) {
+  const am = isAm(e);
+  const hrs = e.shiftIn && e.shiftOut ? `${t12x(e.shiftIn)} ← ${t12x(e.shiftOut)}` : '';
+  return <li className="flex items-center gap-3 px-4 py-3 transition hover:bg-accent/30">
+    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent font-bold text-primary">{e.name.charAt(0)}</span>
+    <div className="min-w-0 flex-1">
+      <div className="truncate font-semibold">{e.name}</div>
+      <div className="truncate text-xs text-muted-foreground">{[e.position || 'موظف', e.nat, mgr && `يتبع ${mgr}`].filter(Boolean).join(' · ')}</div>
+    </div>
+    {hrs && <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${am ? 'bg-sand text-gold' : 'bg-[#e2ebef] text-[#3a5a6e]'}`}>{am ? <Sun className="size-3" /> : <Moon className="size-3" />}<bdi dir="rtl">{hrs}</bdi></span>}
+  </li>;
+}
+const t12x = (t: string) => { let h = +t.slice(0, 2); const m = t.slice(3, 5); const x = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12; return `${h}${m && m !== '00' ? ':' + m : ''} ${x}`; };
 export function Audit() {
   const s = useStore(); const [q,setQ] = useState(''); const [limit,setLimit] = useState(100);
   const list = s.log.slice().reverse().filter((l: any) => (l.a+' '+l.d+' '+(l.u || '')).includes(q));
