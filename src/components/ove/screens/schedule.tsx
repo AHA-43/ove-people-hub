@@ -10,7 +10,7 @@ import {
   FileText,
 } from "lucide-react";
 import { toast } from "sonner";
-import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
+import { downloadSchedulePdf, enBranch, enDay, enLabel, enName, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import {
@@ -215,22 +215,23 @@ export function Schedule() {
               onClick={async () => {
                 setPdfBusy(true);
                 try {
-                  const place = br ? `جدول ${br}` : "جدول جميع الفروع";
+                  const place = br ? `${enBranch(br)} Schedule` : "All Branches Schedule";
                   const period =
                     mode === "day"
-                      ? `${DAYS[dd(date).getDay()]} ${date}`
+                      ? `${enDay(dd(date))} ${date}`
                       : mode === "week"
-                        ? `الأسبوع ${days[0]} إلى ${days[days.length - 1]}`
-                        : `شهر ${date.slice(0, 7)}`;
+                        ? `Week ${days[0]} to ${days[days.length - 1]}`
+                        : `Month ${date.slice(0, 7)}`;
                   const html = scheduleHtml({
+                    en: true,
                     title: place,
-                    subtitle: `جدول الدوام · ${period}`,
+                    subtitle: `Work schedule · ${period}`,
                     heads: [
-                      "الموظف",
+                      "Employee",
                       ...days.map((d) =>
                         mode === "month"
                           ? d.slice(8)
-                          : `${DAYS[dd(d).getDay()]} ${d.slice(8)}/${d.slice(5, 7)}`,
+                          : `${enDay(dd(d))} ${d.slice(8)}/${d.slice(5, 7)}`,
                       ),
                     ],
 
@@ -242,11 +243,11 @@ export function Schedule() {
                       )
                       .map(({ e, shift }: any) => ({
                         shift,
-                        name: e.name,
+                        name: enName(e),
                         cells: days.map((d) => {
                           const c = cellOf(e, d);
                           return {
-                            text: lblTxt(c),
+                            text: enLabel(c),
                             kind: !c
                               ? "none"
                               : c.t === "off"
@@ -257,8 +258,8 @@ export function Schedule() {
                           };
                         }),
                       })),
-                    company: s.cfg.company || "OVE",
-                    generated: `صدر في ${new Date().toISOString().slice(0, 10)}`,
+                    company: "OVE Café",
+                    generated: `Issued ${new Date().toISOString().slice(0, 10)}`,
                   });
                   await downloadSchedulePdf(html, `ove-${br || "all"}-${days[0]}.pdf`);
                 } catch {
