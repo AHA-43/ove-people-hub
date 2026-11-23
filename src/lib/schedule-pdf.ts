@@ -90,7 +90,7 @@ export function scheduleHtml(opts: {
 }
 
 /** Renders the HTML off-screen and saves it as a landscape A4 PDF (more pages if it is long). */
-export async function downloadSchedulePdf(html: string, fileName: string) {
+export async function downloadSchedulePdf(html: string, fileName: string, orientation: "landscape" | "portrait" = "landscape") {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
     import("html2canvas-pro"),
     import("jspdf"),
@@ -111,7 +111,7 @@ export async function downloadSchedulePdf(html: string, fileName: string) {
       backgroundColor: "#F4F0E8",
       useCORS: true,
     });
-    const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    const pdf = new jsPDF({ orientation, unit: "pt", format: "a4" });
     const pw = pdf.internal.pageSize.getWidth();
     const ph = pdf.internal.pageSize.getHeight();
     const pageCanvasH = Math.floor((canvas.width * ph) / pw);
