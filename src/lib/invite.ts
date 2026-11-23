@@ -5,13 +5,13 @@ type Lang = "ar" | "en" | "bn" | "ne";
 
 const MSG: Record<Lang, (name: string, email: string) => string> = {
   ar: (n, e) =>
-    `مرحباً ${n} 👋\nصار عندك تطبيق OVE للموظفين: جدولك، إجازاتك، حضورك، والإشعارات.\n\n1) افتح الرابط: ${APP_URL}\n2) اضغط «أول مرة؟ أنشئ حسابك»\n3) سجّل بهذا الإيميل: ${e}\n4) أكّد الإيميل من الرسالة اللي توصلك\n\nنصيحة: أضف التطبيق للشاشة الرئيسية عشان يفتح مثل أي تطبيق.`,
+    `مرحباً ${n}\nصار عندك تطبيق OVE للموظفين: جدولك، إجازاتك، حضورك، والإشعارات.\n\n1) افتح الرابط: ${APP_URL}\n2) اضغط «أول مرة؟ أنشئ حسابك»\n3) سجّل بهذا الإيميل: ${e}\n4) أكّد الإيميل من الرسالة اللي توصلك\n\nنصيحة: أضف التطبيق للشاشة الرئيسية عشان يفتح مثل أي تطبيق.`,
   en: (n, e) =>
-    `Hi ${n} 👋\nYou now have the OVE employee app: your schedule, leave, attendance and notifications.\n\n1) Open: ${APP_URL}\n2) Tap "First time? Create your account"\n3) Sign up with this email: ${e}\n4) Confirm the email from the message you receive\n\nTip: add it to your home screen so it opens like an app.`,
+    `Hi ${n}\nYou now have the OVE employee app: your schedule, leave, attendance and notifications.\n\n1) Open: ${APP_URL}\n2) Tap "First time? Create your account"\n3) Sign up with this email: ${e}\n4) Confirm the email from the message you receive\n\nTip: add it to your home screen so it opens like an app.`,
   bn: (n, e) =>
-    `হ্যালো ${n} 👋\nএখন আপনার জন্য OVE কর্মী অ্যাপ: আপনার সময়সূচি, ছুটি, হাজিরা ও নোটিফিকেশন।\n\n১) লিংক খুলুন: ${APP_URL}\n২) ভাষা “বাংলা” বেছে নিন\n৩) “প্রথমবার? অ্যাকাউন্ট তৈরি করুন” চাপুন\n৪) এই ইমেইল দিয়ে নিবন্ধন করুন: ${e}\n৫) যে ইমেইল আসবে সেখান থেকে নিশ্চিত করুন\n\nপরামর্শ: অ্যাপটি হোম স্ক্রিনে যোগ করুন।`,
+    `হ্যালো ${n}\nএখন আপনার জন্য OVE কর্মী অ্যাপ: আপনার সময়সূচি, ছুটি, হাজিরা ও নোটিফিকেশন।\n\n১) লিংক খুলুন: ${APP_URL}\n২) ভাষা “বাংলা” বেছে নিন\n৩) “প্রথমবার? অ্যাকাউন্ট তৈরি করুন” চাপুন\n৪) এই ইমেইল দিয়ে নিবন্ধন করুন: ${e}\n৫) যে ইমেইল আসবে সেখান থেকে নিশ্চিত করুন\n\nপরামর্শ: অ্যাপটি হোম স্ক্রিনে যোগ করুন।`,
   ne: (n, e) =>
-    `नमस्ते ${n} 👋\nअब तपाईंको लागि OVE कर्मचारी एप: तपाईंको तालिका, बिदा, हाजिरी र सूचनाहरू।\n\n१) लिंक खोल्नुहोस्: ${APP_URL}\n२) भाषा “नेपाली” छान्नुहोस्\n३) “पहिलो पटक? खाता बनाउनुहोस्” थिच्नुहोस्\n४) यो इमेलबाट दर्ता गर्नुहोस्: ${e}\n५) आएको इमेलबाट पुष्टि गर्नुहोस्\n\nसुझाव: एपलाई होम स्क्रिनमा थप्नुहोस्।`,
+    `नमस्ते ${n}\nअब तपाईंको लागि OVE कर्मचारी एप: तपाईंको तालिका, बिदा, हाजिरी र सूचनाहरू।\n\n१) लिंक खोल्नुहोस्: ${APP_URL}\n२) भाषा “नेपाली” छान्नुहोस्\n३) “पहिलो पटक? खाता बनाउनुहोस्” थिच्नुहोस्\n४) यो इमेलबाट दर्ता गर्नुहोस्: ${e}\n५) आएको इमेलबाट पुष्टि गर्नुहोस्\n\nसुझाव: एपलाई होम स्क्रिनमा थप्नुहोस्।`,
 };
 
 export function langOf(nat: string): Lang {
@@ -22,15 +22,15 @@ export function langOf(nat: string): Lang {
   return "en";
 }
 
-const PHONE: Record<Lang, (phone: string, code: string) => string> = {
-  ar: (p, c) =>
-    `📱 سجّل برقم جوالك بدون إيميل:\nافتح الرابط: ${APP_URL}\n← «التسجيل بالجوال» ← رقمك ${p} ← رمز الدعوة: ${c} ← اختر كلمة سر.\n(الرمز صالح 7 أيام ولمرة واحدة)`,
-  en: (p, c) =>
-    `📱 Sign up with your mobile, no email needed:\nOpen: ${APP_URL}\n→ "Mobile sign-up" → your number ${p} → invite code: ${c} → choose a password.\n(The code works once, for 7 days)`,
-  bn: (p, c) =>
-    `📱 ইমেইল ছাড়া মোবাইল নম্বর দিয়ে নিবন্ধন করুন:\nলিংক: ${APP_URL}\n→ «মোবাইলে নিবন্ধন» → আপনার নম্বর ${p} → আমন্ত্রণ কোড: ${c} → পাসওয়ার্ড দিন।\n(কোডটি ৭ দিন, একবার ব্যবহারযোগ্য)`,
-  ne: (p, c) =>
-    `📱 इमेल बिना मोबाइल नम्बरबाट दर्ता गर्नुहोस्:\nलिंक: ${APP_URL}\n→ «मोबाइलबाट दर्ता» → तपाईंको नम्बर ${p} → निमन्त्रणा कोड: ${c} → पासवर्ड छान्नुहोस्।\n(कोड ७ दिन, एक पटक मात्र)`,
+const PHONE: Record<Lang, (name: string, phone: string, code: string) => string> = {
+  ar: (n, p, c) =>
+    `مرحباً ${n}\nصار عندك تطبيق OVE للموظفين: جدولك، إجازاتك، حضورك، والإشعارات.\n\n1) افتح الرابط: ${APP_URL}\n2) اضغط «أول مرة؟ سجّل برمز الدعوة»\n3) رقم الجوال: ${p}\n4) رمز الدعوة: *${c}*\n5) اختر كلمة مرور (8 أحرف أو أكثر) واضغط «إنشاء الحساب»\n\n(الرمز صالح 7 أيام ولمرة واحدة)`,
+  en: (n, p, c) =>
+    `Hi ${n}\nYou now have the OVE employee app: your schedule, leave, attendance and notifications.\n\n1) Open: ${APP_URL}\n2) Tap “First time? Sign up with your invite code”\n3) Mobile number: ${p}\n4) Invite code: *${c}*\n5) Choose a password (8+ characters) and tap “Create account”\n\n(The code works once, for 7 days)`,
+  bn: (n, p, c) =>
+    `হ্যালো ${n}\nএখন আপনার জন্য OVE কর্মী অ্যাপ: সময়সূচি, ছুটি, হাজিরা ও নোটিফিকেশন।\n\n১) লিংক খুলুন: ${APP_URL}\n২) ভাষা “বাংলা” বেছে নিন\n৩) “প্রথমবার? আমন্ত্রণ কোড দিয়ে নিবন্ধন করুন” চাপুন\n৪) মোবাইল নম্বর: ${p}\n৫) আমন্ত্রণ কোড: *${c}*\n৬) পাসওয়ার্ড দিন (৮ অক্ষর বা বেশি) এবং “অ্যাকাউন্ট তৈরি করুন” চাপুন\n\n(কোডটি ৭ দিন, একবার ব্যবহারযোগ্য)`,
+  ne: (n, p, c) =>
+    `नमस्ते ${n}\nअब तपाईंको लागि OVE कर्मचारी एप: तालिका, बिदा, हाजिरी र सूचनाहरू।\n\n१) लिंक खोल्नुहोस्: ${APP_URL}\n२) भाषा “नेपाली” छान्नुहोस्\n३) “पहिलो पटक? निमन्त्रणा कोडबाट दर्ता गर्नुहोस्” थिच्नुहोस्\n४) मोबाइल नम्बर: ${p}\n५) निमन्त्रणा कोड: *${c}*\n६) पासवर्ड छान्नुहोस् (८ अक्षर वा बढी) र “खाता बनाउनुहोस्” थिच्नुहोस्\n\n(कोड ७ दिन, एक पटक मात्र)`,
 };
 
 const SIGNUP: Record<Lang, string> = {
@@ -52,13 +52,10 @@ export function inviteText(
   code?: string,
 ): string {
   const lang = langOf(e.nat || "");
-  const one = (l: Lang, name: string) => {
-    const parts: string[] = [];
-    if (e.email) parts.push(MSG[l](name, e.email));
-    if (code && e.phone) parts.push(PHONE[l](e.phone, code));
-    return parts.join("\n\n");
-  };
-  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name) + `\n\n🧾 ${SIGNUP[lang]}: ${APP_URL}/signup/${lang}.pdf\n📲 ${GUIDE[lang]}: ${APP_URL}/guide/${lang}.pdf`;
+  // With a code, only the mobile sign-up steps are sent (simpler than email + phone together).
+  const one = (l: Lang, name: string) =>
+    code && e.phone ? PHONE[l](name, e.phone, code) : e.email ? MSG[l](name, e.email) : "";
+  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name) + `\n\n${SIGNUP[lang]}: ${APP_URL}/signup/${lang}.pdf\n${GUIDE[lang]}: ${APP_URL}/guide/${lang}.pdf`;
   return lang === "ar" ? main : `${main}\n\n— — —\n\n${one("ar", e.name)}`;
 }
 
