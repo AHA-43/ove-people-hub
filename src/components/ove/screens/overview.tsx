@@ -3,7 +3,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, Clock, FileText, Fingerprin
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
-import { TODAY, monthRows, dstat, cstat, needsHC, needsIQ, diffDays, fmtM, uid, coverOf } from '@/lib/engine';
+import { TODAY, monthRows, lastAttDate, dstat, cstat, needsHC, needsIQ, diffDays, fmtM, uid, coverOf } from '@/lib/engine';
 import { change, healthAlert, iqamaAlert, summarize } from '@/lib/hr';
 import { PageTitle, Kpi, Tag, Empty, Modal, F, Inp, Bar } from '../ui';
 import { Table, Exports, Edit, Submit } from './shared';
@@ -28,6 +28,8 @@ export function Dashboard() {
   const date = new Intl.DateTimeFormat('ar-SA',{ dateStyle:'full',calendar:'gregory' }).format(new Date(TODAY+'T12:00:00'));
   const hijri = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{ day:'numeric', month:'long', year:'numeric' }).format(new Date(TODAY+'T12:00:00')); } catch { return ''; } })();
   const imported = !!s.months[TODAY.slice(0,7)];
+  const lastDay = lastAttDate(); const todayIn = !!lastDay && lastDay >= TODAY;
+  const notYet = lastDay ? `بصمات اليوم ما استوردت بعد · آخر يوم مستورد ${lastDay}` : 'لم تُستورد البصمات بعد';
   return <>
     <section className="hero-forest relative mb-5 overflow-hidden rounded-[2rem] p-6 shadow-lift md:p-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="pointer-events-none absolute -top-24 -end-16 size-72 rounded-full bg-olive/15" />
@@ -43,14 +45,14 @@ export function Dashboard() {
             <HeroLink to="/payroll" icon={Wallet}>الرواتب</HeroLink>
           </div>
         </div>
-        <Ring value={present} total={imported ? Math.max(scheduled, present) : 0} />
+        <Ring value={present} total={todayIn ? Math.max(scheduled, present) : 0} />
       </div>
     </section>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi icon={Users} tone="forest" n={active.length} label="على رأس العمل" />
-      <Kpi icon={UserCheck} tone="green" n={present} label="حاضر اليوم" hint={imported ? `من ${scheduled} بالجدول` : 'لم تُستورد البصمات بعد'} />
-      <Kpi icon={Clock} tone="gold" n={late} label="متأخر فوق السماح" />
-      <Kpi icon={UserX} tone="red" n={absent} label="غياب للمراجعة" />
+      <Kpi icon={UserCheck} tone="green" n={todayIn ? present : '—'} label="حاضر اليوم" hint={todayIn ? `من ${scheduled} بالجدول` : notYet} />
+      <Kpi icon={Clock} tone="gold" n={todayIn ? late : '—'} label="متأخر فوق السماح" />
+      <Kpi icon={UserX} tone="red" n={todayIn ? absent : '—'} label="غياب للمراجعة" hint={todayIn ? undefined : 'يظهر بعد استيراد ملف اليوم'} />
     </div>
     <PendingBanner />
     <AppAdoption />
@@ -62,7 +64,7 @@ export function Dashboard() {
           <div className="flex items-center gap-3">
             <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-accent text-primary"><Store className="size-5" /></span>
             <div className="flex-1"><div className="font-bold text-primary">{b}</div><div className="text-xs text-muted-foreground">{staff} موظف</div></div>
-            {imported && <span className="text-2xl font-bold tabular-nums text-primary">{inB}<span className="text-sm text-muted-foreground">/{total}</span></span>}
+            {imported && <span className="text-2xl font-bold tabular-nums text-primary">{todayIn ? inB : '—'}<span className="text-sm text-muted-foreground">/{total}</span></span>}
           </div>
           <div className="mt-4 flex gap-2 text-xs">
             <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-gold"><Sun className="size-3.5" />صباحي {c.am}</span>
