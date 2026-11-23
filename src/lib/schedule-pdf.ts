@@ -31,8 +31,11 @@ export function scheduleHtml(opts: {
   company: string;
   generated: string;
   legend?: boolean;
+  /** English layout (left-to-right, English legend). */
+  en?: boolean;
 }) {
-  const { title, subtitle, heads, rows, company, generated, legend = true } = opts;
+  const { title, subtitle, heads, rows, company, generated, legend = true, en = false } = opts;
+  const L = en ? ["Morning shift", "Evening shift", "Off", "Leave"] : ["شفت صباحي", "شفت مسائي", "راحة", "إجازة"];
   const many = heads.length > 12;
   const cell = (c: PdfCell) => {
     const style =
@@ -44,12 +47,12 @@ export function scheduleHtml(opts: {
             ? `color:${C.muted}`
             : `color:${C.ink}`;
     return `<td style="${style};padding:${many ? "6px 2px" : "10px 6px"};border-bottom:1px solid ${C.oliveSoft};text-align:center;font-weight:600;white-space:normal;line-height:1.35">${c.text
-      .split(" ← ")
+      .split(/ [←→] /)
       .map((t) => `<span style="white-space:nowrap">${esc(t)}</span>`)
-      .join(" ← ")}</td>`;
+      .join(en ? " → " : " ← ")}</td>`;
   };
   return `
-<div dir="rtl" style="width:${many ? 1700 : 1120}px;background:${C.cream};font-family:'Thmanyah Sans','IBM Plex Sans Arabic',Tahoma,sans-serif;color:${C.ink};font-size:${many ? 12 : 15}px">
+<div dir="${en ? "ltr" : "rtl"}" style="width:${many ? 1700 : 1120}px;background:${C.cream};font-family:'Thmanyah Sans','IBM Plex Sans Arabic',Tahoma,sans-serif;color:${C.ink};font-size:${many ? 12 : 15}px">
   <div style="background:${C.deep};padding:22px 34px;display:flex;align-items:center;justify-content:space-between">
     <div>
       <div style="color:#fff;font-size:28px;font-weight:700">${esc(title)}</div>
@@ -63,7 +66,7 @@ export function scheduleHtml(opts: {
       <thead><tr>${heads
         .map(
           (h, i) =>
-            `<th style="background:${C.green};color:#fff;padding:${many ? "8px 2px" : "12px 6px"};font-weight:700;${i === 0 ? `text-align:right;padding-right:14px;width:${many ? 110 : 160}px` : "text-align:center"};white-space:normal">${esc(h)}</th>`,
+            `<th style="background:${C.green};color:#fff;padding:${many ? "8px 2px" : "12px 6px"};font-weight:700;${i === 0 ? `text-align:${en ? "left" : "right"};padding-${en ? "left" : "right"}:14px;width:${many ? 110 : 160}px` : "text-align:center"};white-space:normal">${esc(h)}</th>`,
         )
         .join("")}</tr></thead>
       <tbody>${rows
@@ -75,10 +78,10 @@ export function scheduleHtml(opts: {
     </table>
   </div>
   ${legend ? `  <div style="display:flex;gap:18px;padding:6px 26px 4px;color:${C.muted};font-size:13px">
-    <span><span style="display:inline-block;width:12px;height:12px;background:${C.am};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> شفت صباحي</span>
-    <span><span style="display:inline-block;width:12px;height:12px;background:${C.pm};vertical-align:middle"></span> شفت مسائي</span>
-    <span><span style="display:inline-block;width:12px;height:12px;background:${C.offBg};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> راحة</span>
-    <span><span style="display:inline-block;width:12px;height:12px;background:${C.leaveBg};vertical-align:middle"></span> إجازة</span>
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.am};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> ${L[0]}</span>
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.pm};vertical-align:middle"></span> ${L[1]}</span>
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.offBg};border:1px solid ${C.oliveSoft};vertical-align:middle"></span> ${L[2]}</span>
+    <span><span style="display:inline-block;width:12px;height:12px;background:${C.leaveBg};vertical-align:middle"></span> ${L[3]}</span>
   </div>` : ""}
   <div style="display:flex;justify-content:space-between;padding:10px 26px 20px;color:${C.muted};font-size:13px">
     <span>${esc(company)}</span><span>${esc(generated)}</span>
@@ -136,4 +139,30 @@ export async function downloadSchedulePdf(html: string, fileName: string) {
   } finally {
     host.remove();
   }
+}
+
+const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const EN_BRANCH: Record<string, string> = { "فرع الروضة": "Al Rawdah Branch", "فرع السلام": "Al Salam Branch", "فرع الملك": "Al Malik Branch" };
+export const enBranch = (b: string) => EN_BRANCH[b] ?? b;
+export const enDay = (d: Date) => EN_DAYS[d.getDay()] ?? "";
+/** '14:30' → '2:30 PM' */
+export function enTime(t?: string) {
+  if (!t) return "";
+  let h = +t.slice(0, 2);
+  const m = t.slice(3, 5);
+  const x = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}${m && m !== "00" ? ":" + m : ""} ${x}`;
+}
+/** Shift cell in English: '6 AM → 5 PM', 'Off', 'Leave'. */
+export function enLabel(c: { t: string; in?: string; out?: string } | null | undefined) {
+  if (!c) return "—";
+  if (c.t === "off") return "Off";
+  if (c.t === "leave") return "Leave";
+  return `${enTime(c.in)} → ${enTime(c.out)}`;
+}
+/** English name from the record (title case) or the Arabic name if none was entered. */
+export function enName(e: { name: string; nameEn?: string }) {
+  const n = (e.nameEn || "").trim();
+  return n ? n.toLowerCase().replace(/\b\w/g, (x) => x.toUpperCase()) : e.name;
 }
