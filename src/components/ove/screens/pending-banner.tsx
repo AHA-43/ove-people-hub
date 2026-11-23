@@ -37,7 +37,7 @@ export function PendingBanner() {
   if (!n.leave && !n.swap && !n.adv && !n.docs && !n.perm && !n.letter) return null;
   const parts = [
     n.leave ? `${n.leave} طلب إجازة` : "",
-    n.swap ? `${n.swap} طلب تبديل وردية` : "",
+    n.swap ? `${n.swap} طلب تبديل دوام` : "",
     n.adv ? `${n.adv} طلب سلفة` : "",
     n.docs ? `${n.docs} مستند للمراجعة` : "",
     n.perm ? `${n.perm} طلب استئذان` : "",

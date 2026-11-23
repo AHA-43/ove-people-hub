@@ -71,7 +71,7 @@ export function Employees() {
       e.hcEnd = date;
     }
     if ((e.shiftIn && !e.shiftOut) || (!e.shiftIn && e.shiftOut)) {
-      toast.error("أدخل بداية ونهاية الوردية");
+      toast.error("أدخل بداية ونهاية الدوام");
       return;
     }
     if (e.start && e.end && e.end < e.start) {
@@ -171,7 +171,7 @@ export function Employees() {
       </Bar>
       <div className="mt-5">
         <Table
-          heads={["الموظف", "الفرع / الفئة", "الوردية", "الوثائق", "العقد", "التطبيق", ""]}
+          heads={["الموظف", "الفرع / الفئة", "الدوام", "الوثائق", "العقد", "التطبيق", ""]}
           empty={!list.length}
         >
           {list.map((e: any) => (
@@ -304,14 +304,14 @@ export function Employees() {
               <F label="المدير المباشر">
                 <Inp value={draft.mgr || ""} onChange={(e) => set("mgr", e.target.value)} />
               </F>
-              <F label="بداية الوردية">
+              <F label="بداية الدوام">
                 <Inp
                   type="time"
                   value={draft.shiftIn || ""}
                   onChange={(e) => set("shiftIn", e.target.value)}
                 />
               </F>
-              <F label="نهاية الوردية">
+              <F label="نهاية الدوام">
                 <Inp
                   type="time"
                   value={draft.shiftOut || ""}
@@ -337,7 +337,7 @@ export function Employees() {
                   onChange={(e) => set("grace", e.target.value)}
                 />
               </F>
-              <F label="تاريخ سريان تغيير الوردية أو الفرع">
+              <F label="تاريخ سريان تغيير الدوام أو الفرع">
                 <Inp
                   required
                   type="date"
@@ -388,6 +388,11 @@ export function Employees() {
                   />
                 </F>
               ))}
+              {draft.nat === "سعودي" ? (
+                <F label="مسجّل في التأمينات الاجتماعية (يُخصم 9.75%)">
+                  <input type="checkbox" checked={draft.gosi !== false} onChange={(e) => set("gosi", e.target.checked)} />
+                </F>
+              ) : null}
               <F label="يحتاج تحقق">
                 <input
                   type="checkbox"
@@ -398,7 +403,7 @@ export function Employees() {
             </Grid>
             <details className="border-t pt-3">
               <summary className="cursor-pointer font-semibold text-primary">
-                ورديات حسب اليوم
+                دوامات حسب اليوم
               </summary>
               <div className="mt-3 space-y-2">
                 {DAYS.map((d: string, i: number) => (

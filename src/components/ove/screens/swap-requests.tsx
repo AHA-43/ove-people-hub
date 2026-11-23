@@ -96,7 +96,7 @@ export function SwapRequests() {
     };
     setBusy(r.id);
     try {
-      const ok = await change("اعتماد تبديل وردية", `${a.name} ⇄ ${b.name} · ${r.d}`, () => {
+      const ok = await change("اعتماد تبديل دوام", `${a.name} ⇄ ${b.name} · ${r.d}`, () => {
         s.roster[a.id + "|" + r.d] = cell(cb, a, b, `تبديل مع ${b.name}`);
         s.roster[b.id + "|" + r.d] = cell(ca, b, a, `تبديل مع ${a.name}`);
       });
@@ -120,8 +120,8 @@ export function SwapRequests() {
   }
 
   return (
-    <Card title={`طلبات تبديل وردية من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
-      <Table heads={["اليوم", "الموظف ووردية", "الزميل ووردية", "ملاحظة", "رأي المدير", ""]}>
+    <Card title={`طلبات تبديل دوام من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
+      <Table heads={["اليوم", "الموظف ودوام", "الزميل ودوام", "ملاحظة", "رأي المدير", ""]}>
         {rows.map((r) => {
           const a = emp(r.requester_emp);
           const b = emp(r.colleague_emp);
