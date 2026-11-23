@@ -8,6 +8,11 @@ describe("payroll", () => {
     expect(l.absenceDed).toBe(133.33);
     expect(l.net).toBe(1616.67);
   });
+  it("also deducts approved penalties", () => {
+    const l = payrollLine({ salary: 3000 }, 0, 0, 100);
+    expect(l.penalties).toBe(100);
+    expect(l.net).toBe(2900);
+  });
   it("starts advance installments the month after approval, for the agreed months", () => {
     const a = {
       emp_id: "e1",

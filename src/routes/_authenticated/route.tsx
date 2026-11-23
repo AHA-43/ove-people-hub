@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet } from "lucide-react";
+import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAll, loaded, useStore } from "@/lib/store";
 import { Logo } from "@/components/ove/ui";
@@ -26,6 +26,7 @@ const MAIN = [
 const MORE = [
   { to: "/leave", label: "الإجازات والسلف", icon: Plane },
   { to: "/payroll", label: "الرواتب", icon: Wallet },
+  { to: "/announcements", label: "الإعلانات", icon: Megaphone },
   { to: "/contracts", label: "العقود", icon: FileText },
   { to: "/org", label: "الهيكل التنظيمي", icon: Network },
   { to: "/audit", label: "سجل التتبع", icon: History },
@@ -39,7 +40,7 @@ function Shell() {
   const nav = useNavigate();
   const loc = useLocation();
   const pending = usePending();
-  const waiting = pending.leave + pending.swap + pending.adv;
+  const waiting = pending.leave + pending.swap + pending.adv + pending.docs;
   useEffect(() => { if (!loaded) loadAll().catch((e) => setErr(e?.message || "تعذّر تحميل البيانات")); }, []);
 
   async function signOut() {

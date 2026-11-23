@@ -68,3 +68,48 @@ export function waLink(phone: string | undefined, text: string): string {
   if (d.startsWith("9660")) d = "966" + d.slice(4);
   return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
 }
+
+export type InviteResult = "whatsapp" | "copied" | "no-contact" | "failed";
+
+/**
+ * Sends one invite: opens WhatsApp (phone) with a fresh sign-up code, or copies the message (email only).
+ * Must be called straight from a click: the WhatsApp tab is opened before any await so phones don't block it.
+ */
+export async function sendInvite(
+  e: { id: string; name: string; nat?: string; email?: string; nameEn?: string; phone?: string },
+  db: { upsertInvite: (row: Record<string, unknown>) => Promise<{ error: unknown }> },
+): Promise<InviteResult> {
+  const digits = String(e.phone || "").replace(/\D/g, "");
+  const hasPhone = digits.length >= 9;
+  if (!e.email && !hasPhone) return "no-contact";
+  const win = hasPhone ? window.open("", "_blank") : null;
+  let code: string | undefined;
+  if (hasPhone) {
+    const inv = await newInviteCode(e.id);
+    const { error } = await db.upsertInvite({
+      emp_id: e.id,
+      code_hash: inv.hash,
+      created_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
+      used_at: null,
+      fails: 0,
+    });
+    if (!error) code = inv.code;
+    else if (!e.email) {
+      win?.close();
+      return "failed";
+    }
+  }
+  const text = inviteText(e, code);
+  if (hasPhone) {
+    if (win) win.location.href = waLink(e.phone, text);
+    else window.open(waLink(e.phone, text), "_blank", "noopener");
+    return "whatsapp";
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}

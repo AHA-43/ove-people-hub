@@ -7,12 +7,13 @@ import { change, guardDates } from "@/lib/hr";
 import { PageTitle, Bar, Inp, Sel, F, Grid, Modal, Tag, Rng } from "../ui";
 import { Table, Exports, Edit, Remove, Submit } from "./shared";
 import { toast } from "sonner";
-import { inviteText, newInviteCode, waLink } from "@/lib/invite";
-import { supabase } from "@/integrations/supabase/client";
+import { AppStatus, InviteQueue, inviteOne, useAccounts } from "./accounts";
+import { EmployeeDocs } from "./docs-archive";
 import { DocsFill } from "./docs-fill";
 
 export function Employees() {
   const s = useStore();
+  const acc = useAccounts();
   const [q, setQ] = useState("");
   const [br, setBr] = useState("");
   const [status, setStatus] = useState("active");
@@ -164,12 +165,13 @@ export function Employees() {
           <Plus />
           إضافة موظف
         </Button>
+        <InviteQueue />
         <DocsFill />
         <Exports name="ove-employees" rows={rows} />
       </Bar>
       <div className="mt-5">
         <Table
-          heads={["الموظف", "الفرع / الفئة", "الوردية", "الوثائق", "العقد", ""]}
+          heads={["الموظف", "الفرع / الفئة", "الوردية", "الوثائق", "العقد", "التطبيق", ""]}
           empty={!list.length}
         >
           {list.map((e: any) => (
@@ -200,6 +202,9 @@ export function Employees() {
                 <Tag c={cstat(e).c}>{cstat(e).t}</Tag>
               </td>
               <td>
+                <AppStatus a={acc?.get(e.id)} />
+              </td>
+              <td>
                 <Bar>
                   <Button
                     type="button"
@@ -207,47 +212,11 @@ export function Employees() {
                     variant="ghost"
                     title="دعوة لتطبيق الموظف عبر واتساب (مع رمز تسجيل بالجوال)"
                     aria-label="دعوة لتطبيق الموظف"
-                    onClick={async () => {
-                      const digits = String(e.phone || "").replace(/\D/g, "");
-                      if (!e.email && digits.length < 9) {
-                        toast.error("أضف جوال الموظف أو إيميله أولاً من نموذج الموظف.");
-                        return;
-                      }
-                      // Open the tab now (inside the tap) so phones don't block it after the await below.
-                      const win = digits.length >= 9 ? window.open("", "_blank") : null;
-                      let code: string | undefined;
-                      if (digits.length >= 9) {
-                        const inv = await newInviteCode(e.id);
-                        const { error } = await (supabase.from as any)("phone_invites").upsert(
-                          {
-                            emp_id: e.id,
-                            code_hash: inv.hash,
-                            expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
-                            used_at: null,
-                            fails: 0,
-                          },
-                          { onConflict: "owner_id,emp_id" },
-                        );
-                        if (!error) code = inv.code;
-                        else if (!e.email) {
-                          win?.close();
-                          toast.error("تعذّر إنشاء رمز الدعوة. تأكد من تفعيل التسجيل بالجوال.");
-                          return;
-                        }
-                      }
-                      const text = inviteText(e, code);
-                      if (digits.length >= 9) {
-                        if (win) win.location.href = waLink(e.phone, text);
-                        else window.open(waLink(e.phone, text), "_blank", "noopener");
-                      } else
-                        navigator.clipboard
-                          ?.writeText(text)
-                          .then(() => toast.success("نُسخت رسالة الدعوة، الصقها في واتساب."))
-                          .catch(() => toast.error("تعذّر النسخ"));
-                    }}
+                    onClick={() => inviteOne(e)}
                   >
                     <MessageCircle />
                   </Button>
+                  <EmployeeDocs e={e} />
                   <Edit onClick={() => open(e)} />
                   <Remove
                     onRemove={async () => {

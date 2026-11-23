@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { BadgeCheck, FileText, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store";
 import { TODAY, monthRows } from "@/lib/engine";
 import { summarize } from "@/lib/hr";
 import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
-import { PageTitle, Bar, Inp, Sel, Tag } from "../ui";
+import { PageTitle, Bar, Inp, Sel, Tag, Modal } from "../ui";
 import { Table, Exports } from "./shared";
 import { suggestPenalties } from "@/lib/penalties";
 import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-panel";
@@ -19,6 +19,21 @@ type Adv = {
   months: number;
   status: string;
   decided_at: string | null;
+};
+
+type Run = { month: string; paid_at: string; total: number | string; count: number };
+type Slip = {
+  emp_id: string;
+  basic: number | string;
+  housing: number | string;
+  transport: number | string;
+  other_allow: number | string;
+  gross: number | string;
+  absence_days: number | string;
+  absence_ded: number | string;
+  advance: number | string;
+  penalties: number | string;
+  net: number | string;
 };
 
 const num = (v: unknown) => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
@@ -43,6 +58,7 @@ export function payrollLine(e: any, absences: number, advance: number, penalties
     other = num(e.otherAllow);
   const gross = basic + housing + transport + other;
   const absenceDed = Math.round((gross / 30) * absences * 100) / 100;
+  const pen = Math.round(penalties * 100) / 100;
   return {
     basic,
     housing,
@@ -52,7 +68,8 @@ export function payrollLine(e: any, absences: number, advance: number, penalties
     absences,
     absenceDed,
     advance,
-    net: Math.round((gross - absenceDed - advance) * 100) / 100,
+    penalties: pen,
+    net: Math.round((gross - absenceDed - advance - pen) * 100) / 100,
   };
 }
 
@@ -64,6 +81,10 @@ export function Payroll() {
   const [busy, setBusy] = useState(false);
   const [decided, setDecided] = useState<PenaltyRow[]>([]);
   const [tick, setTick] = useState(0);
+  const [run, setRun] = useState<Run | null>(null);
+  const [slips, setSlips] = useState<Slip[]>([]);
+  const [confirm, setConfirm] = useState<"" | "pay" | "reopen">("");
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     (supabase.from as any)("advance_requests")
@@ -71,6 +92,21 @@ export function Payroll() {
       .eq("status", "approved")
       .then(({ data }: { data: Adv[] | null }) => setAdvances(data || []));
   }, []);
+  useEffect(() => {
+    let alive = true;
+    (supabase.from as any)("payroll_runs")
+      .select("month,paid_at,total,count")
+      .eq("month", month)
+      .maybeSingle()
+      .then(({ data, error }: { data: Run | null; error: unknown }) => alive && setRun(error ? null : data));
+    (supabase.from as any)("payslips")
+      .select("emp_id,basic,housing,transport,other_allow,gross,absence_days,absence_ded,advance,penalties,net")
+      .eq("month", month)
+      .then(({ data, error }: { data: Slip[] | null; error: unknown }) => alive && setSlips(error ? [] : data || []));
+    return () => {
+      alive = false;
+    };
+  }, [month, tick]);
   useEffect(() => {
     penaltiesTable()
       .select("id,emp_id,d,item,status,penalty,offence,amount")
@@ -80,9 +116,8 @@ export function Payroll() {
       );
   }, [month, tick]);
 
-  const emps = s.emps.filter(
-    (e: any) => e.status !== "inactive" && !isTestEmployee(e.name) && (!br || e.branch === br),
-  );
+  const allEmps = s.emps.filter((e: any) => e.status !== "inactive" && !isTestEmployee(e.name));
+  const emps = allEmps.filter((e: any) => !br || e.branch === br);
   const rowsM = monthRows(month).filter(
     (r: any) => !isTestEmployee(r.e.name) && r.e.status !== "inactive",
   );
@@ -93,16 +128,83 @@ export function Payroll() {
       .filter((p) => p.emp_id === id && p.status === "approved")
       .reduce((t, p) => t + +p.amount, 0);
   const absOf = (id: string) => (sums.find((x: any) => x.e.id === id) as any)?.absent || 0;
-  const lines = emps.map((e: any) => ({
+  const lineOf = (e: any) => ({
     e,
     ...payrollLine(
       e,
       absOf(e.id),
-      advances
-        .filter((a) => a.emp_id === e.id)
-        .reduce((t, a) => t + advanceInstallment(a, month), 0),
+      advances.filter((a) => a.emp_id === e.id).reduce((t, a) => t + advanceInstallment(a, month), 0),
+      penOf(e.id),
     ),
-  }));
+  });
+  // Once a month is paid, the stored payslips (what employees see) are shown instead of a live calculation.
+  const paidLines = run
+    ? slips
+        .map((p) => {
+          const e = s.emps.find((x: any) => x.id === p.emp_id) || { id: p.emp_id, name: p.emp_id, branch: "" };
+          return {
+            e,
+            basic: +p.basic,
+            housing: +p.housing,
+            transport: +p.transport,
+            other: +p.other_allow,
+            gross: +p.gross,
+            absences: +p.absence_days,
+            absenceDed: +p.absence_ded,
+            advance: +p.advance,
+            penalties: +p.penalties,
+            net: +p.net,
+          };
+        })
+        .filter((l) => !br || l.e.branch === br)
+    : null;
+  const lines = paidLines ?? emps.map(lineOf);
+  const toPay = allEmps.map(lineOf).filter((l: any) => l.gross > 0);
+  const toPayTotal = toPay.reduce((t: number, l: any) => t + l.net, 0);
+
+  async function pay() {
+    setBusy(true);
+    try {
+      const rows = toPay.map((l: any) => ({
+        emp_id: l.e.id,
+        basic: l.basic,
+        housing: l.housing,
+        transport: l.transport,
+        other_allow: l.other,
+        gross: l.gross,
+        absence_days: l.absences,
+        absence_ded: l.absenceDed,
+        advance: l.advance,
+        penalties: l.penalties,
+        net: l.net,
+        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "" },
+      }));
+      const { data, error } = await (supabase.rpc as any)("hr_close_payroll", { p_month: month, p_rows: rows, p_note: "" });
+      if (error) throw error;
+      toast.success(`تم اعتماد رواتب ${month}: ${data} قسيمة، ووصل كل موظف إشعار بقسيمته.`);
+      setConfirm("");
+      setChecked(false);
+      setTick((t) => t + 1);
+    } catch (e: any) {
+      toast.error(/ALREADY_PAID/.test(e?.message) ? "هذا الشهر معتمد مسبقاً." : "تعذّر اعتماد الرواتب.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reopen() {
+    setBusy(true);
+    try {
+      const { error } = await (supabase.rpc as any)("hr_reopen_payroll", { p_month: month });
+      if (error) throw error;
+      toast.success("أُعيد فتح الشهر وحُذفت القسائم. عدّل ثم اعتمد من جديد.");
+      setConfirm("");
+      setTick((t) => t + 1);
+    } catch {
+      toast.error("تعذّرت إعادة الفتح.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const missing = lines.filter((l: any) => !l.gross).length;
   const total = lines.reduce((t: number, l: any) => t + l.net, 0);
   const heads = [
@@ -116,6 +218,7 @@ export function Payroll() {
     "أيام الغياب",
     "خصم الغياب",
     "قسط السلفة",
+    "الجزاءات",
     "الصافي",
   ];
   const cells = (l: any) => [
@@ -128,12 +231,13 @@ export function Payroll() {
     String(l.absences),
     sar(l.absenceDed),
     sar(l.advance),
+    sar(l.penalties),
     sar(l.net),
   ];
   const exportRows = [
     heads,
     ...lines.map((l: any) => [l.e.name, ...cells(l)]),
-    ["الإجمالي", "", "", "", "", "", "", "", "", "", "", sar(total)],
+    ["الإجمالي", "", "", "", "", "", "", "", "", "", "", "", sar(total)],
   ];
 
   return (
@@ -186,6 +290,68 @@ export function Payroll() {
         </Button>
         <Exports name={`ove-payroll-${month}`} rows={exportRows} />
       </Bar>
+      {run ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-st-green/25 bg-st-green-soft px-4 py-3 text-st-green">
+          <BadgeCheck className="size-5 shrink-0" />
+          <span className="font-semibold">
+            تم اعتماد وصرف رواتب {month} في {new Date(run.paid_at).toLocaleDateString("ar-SA", { calendar: "gregory" })} · {run.count} قسيمة ·
+            الإجمالي {sar(+run.total)} ريال
+          </span>
+          <span className="text-sm opacity-80">كل موظف يشوف قسيمته في التطبيق.</span>
+          <Button variant="outline" size="sm" className="ms-auto" onClick={() => setConfirm("reopen")}>
+            <RotateCcw />
+            إعادة فتح
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-black/5 bg-card px-4 py-3 shadow-soft">
+          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Wallet className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-primary">لم تُعتمد رواتب {month} بعد</div>
+            <div className="text-xs text-muted-foreground">
+              بعد المراجعة اعتمدها: تُحفظ قسيمة لكل موظف ويوصله إشعار يشوف فيه تفاصيل راتبه.
+            </div>
+          </div>
+          <Button disabled={!toPay.length} onClick={() => setConfirm("pay")} className="shadow-glow">
+            <BadgeCheck />
+            اعتماد وصرف الرواتب
+          </Button>
+        </div>
+      )}
+      <Modal title={`اعتماد وصرف رواتب ${month}`} open={confirm === "pay"} onClose={() => setConfirm("")}>
+        <div className="space-y-4 text-sm">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-muted p-3">
+              <div className="text-xs text-muted-foreground">عدد القسائم</div>
+              <div className="text-2xl font-bold text-primary">{toPay.length}</div>
+            </div>
+            <div className="rounded-2xl bg-muted p-3">
+              <div className="text-xs text-muted-foreground">إجمالي الصافي</div>
+              <div className="text-2xl font-bold text-primary">{sar(toPayTotal)}</div>
+            </div>
+          </div>
+          <p className="text-muted-foreground">
+            يشمل كل الفروع (الموظفون اللي لهم راتب مسجّل فقط). القسائم تُحفظ كما هي الآن، ولو احتجت تعديل تقدر تعيد فتح الشهر.
+          </p>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+            راجعت الغياب والسلف والجزاءات لهذا الشهر
+          </label>
+          <Button className="w-full" disabled={!checked || busy} onClick={pay}>
+            {busy ? "جاري الاعتماد…" : "اعتماد وإرسال القسائم للموظفين"}
+          </Button>
+        </div>
+      </Modal>
+      <Modal title={`إعادة فتح رواتب ${month}`} open={confirm === "reopen"} onClose={() => setConfirm("")}>
+        <p className="text-sm text-muted-foreground">
+          تُحذف قسائم هذا الشهر من التطبيق حتى تعتمدها من جديد. استخدمها فقط لتصحيح خطأ.
+        </p>
+        <Button variant="destructive" className="mt-4 w-full" disabled={busy} onClick={reopen}>
+          إعادة فتح الشهر
+        </Button>
+      </Modal>
       {missing ? (
         <p className="mt-3 text-sm text-st-orange">
           {missing} موظف بدون راتب مسجل. أضف الراتب والبدلات من نموذج الموظف (الموظفون ← تعديل).
@@ -205,7 +371,7 @@ export function Payroll() {
               {cells(l).map((t, i) => (
                 <td
                   key={i}
-                  className={i === 10 ? "font-bold" : i >= 7 && i <= 9 ? "text-st-red" : undefined}
+                  className={i === 11 ? "font-bold" : i >= 7 && i <= 10 ? "text-st-red" : undefined}
                 >
                   {t}
                 </td>
@@ -214,7 +380,7 @@ export function Payroll() {
           ))}
           <tr>
             <td className="font-bold">الإجمالي</td>
-            <td colSpan={10} />
+            <td colSpan={11} />
             <td className="font-bold">
               <Tag c="t-g">{sar(total)}</Tag>
             </td>
@@ -223,7 +389,7 @@ export function Payroll() {
       </div>
       <p className="mt-4 text-xs text-muted-foreground">
         خصم الغياب = (الإجمالي ÷ 30) × أيام الغياب غير المبرر. الجزاءات = المعتمدة فقط. قسط السلفة
-        يبدأ من الشهر التالي لاعتمادها. المسيّر للمراجعة ولا يُرسل للموظفين.
+        يبدأ من الشهر التالي لاعتمادها. القسائم تصل للموظفين فقط بعد «اعتماد وصرف الرواتب».
       </p>
     </>
   );
