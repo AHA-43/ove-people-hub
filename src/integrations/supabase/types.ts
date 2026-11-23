@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      advance_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          decision_note: string
+          emp_id: string
+          id: string
+          months: number
+          owner_id: string
+          reason: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id: string
+          id?: string
+          months?: number
+          owner_id: string
+          reason?: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id?: string
+          id?: string
+          months?: number
+          owner_id?: string
+          reason?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       aliases: {
         Row: {
           emp_id: string
@@ -233,6 +275,21 @@ export type Database = {
         }
         Relationships: []
       }
+      hr_owners: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       leave_requests: {
         Row: {
           created_at: string
@@ -383,6 +440,108 @@ export type Database = {
         }
         Relationships: []
       }
+      penalties: {
+        Row: {
+          amount: number
+          code: string
+          created_at: string
+          d: string
+          emp_id: string
+          id: string
+          item: number
+          month: string
+          note: string
+          offence: string
+          owner_id: string
+          penalty: string
+          status: string
+          step: number
+        }
+        Insert: {
+          amount?: number
+          code: string
+          created_at?: string
+          d: string
+          emp_id: string
+          id?: string
+          item: number
+          month: string
+          note?: string
+          offence?: string
+          owner_id?: string
+          penalty?: string
+          status?: string
+          step: number
+        }
+        Update: {
+          amount?: number
+          code?: string
+          created_at?: string
+          d?: string
+          emp_id?: string
+          id?: string
+          item?: number
+          month?: string
+          note?: string
+          offence?: string
+          owner_id?: string
+          penalty?: string
+          status?: string
+          step?: number
+        }
+        Relationships: []
+      }
+      phone_invites: {
+        Row: {
+          code_hash: string
+          created_at: string
+          emp_id: string
+          expires_at: string
+          fails: number
+          owner_id: string
+          used_at: string | null
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          emp_id: string
+          expires_at: string
+          fails?: number
+          owner_id?: string
+          used_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          emp_id?: string
+          expires_at?: string
+          fails?: number
+          owner_id?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
+      policy_docs: {
+        Row: {
+          body: Json
+          key: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body: Json
+          key: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: Json
+          key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           platform: string
@@ -503,17 +662,157 @@ export type Database = {
         }
         Relationships: []
       }
+      shift_swaps: {
+        Row: {
+          colleague_emp: string
+          created_at: string
+          d: string
+          decided_at: string | null
+          decision_note: string
+          id: string
+          note: string
+          owner_id: string
+          requester_emp: string
+          requester_user: string
+          status: string
+        }
+        Insert: {
+          colleague_emp: string
+          created_at?: string
+          d: string
+          decided_at?: string | null
+          decision_note?: string
+          id?: string
+          note?: string
+          owner_id: string
+          requester_emp: string
+          requester_user?: string
+          status?: string
+        }
+        Update: {
+          colleague_emp?: string
+          created_at?: string
+          d?: string
+          decided_at?: string | null
+          decision_note?: string
+          id?: string
+          note?: string
+          owner_id?: string
+          requester_emp?: string
+          requester_user?: string
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      cancel_advance_request: { Args: { p_id: string }; Returns: undefined }
       cancel_leave_request: { Args: { p_id: string }; Returns: undefined }
+      cancel_shift_swap: { Args: { p_id: string }; Returns: undefined }
+      get_policy: {
+        Args: { p_key: string }
+        Returns: {
+          body: Json
+          title: string
+          updated_at: string
+        }[]
+      }
+      is_branch_manager: { Args: never; Returns: boolean }
+      mgr_attendance: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          d: string
+          emp_id: string
+          punches: string[]
+        }[]
+      }
+      mgr_leaves: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          days: number
+          emp_id: string
+          from_d: string
+          id: string
+          to_d: string
+          type: string
+        }[]
+      }
+      mgr_roster: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          cell: Json
+          d: string
+          emp_id: string
+        }[]
+      }
+      mgr_team: {
+        Args: never
+        Returns: {
+          branch: string
+          cat: string
+          dow: Json
+          emp_id: string
+          hc_end: string
+          hist: Json
+          iq_end: string
+          name: string
+          nationality: string
+          phone: string
+          position: string
+          rest_day: string
+          shift_in: string
+          shift_out: string
+        }[]
+      }
+      my_attendance: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          appr: Json
+          d: string
+          man: Json
+          punches: string[]
+        }[]
+      }
+      my_colleagues: {
+        Args: never
+        Returns: {
+          branch: string
+          emp_id: string
+          name: string
+        }[]
+      }
+      my_details: {
+        Args: never
+        Returns: {
+          cat: string
+          grace: number
+          hc_end: string
+          iq_end: string
+          nationality: string
+          status: string
+        }[]
+      }
       my_employee: {
         Args: never
         Returns: {
           emp_id: string
           owner_id: string
+        }[]
+      }
+      my_ids: {
+        Args: never
+        Returns: {
+          contract_no: string
+          end_date: string
+          iq_end: string
+          iq_no: string
+          name_en: string
+          nationality: string
+          passport: string
+          start_date: string
         }[]
       }
       my_leaves: {
@@ -524,6 +823,18 @@ export type Database = {
           id: string
           to_d: string
           type: string
+        }[]
+      }
+      my_penalties: {
+        Args: never
+        Returns: {
+          amount: number
+          created_at: string
+          d: string
+          id: string
+          note: string
+          offence: string
+          penalty: string
         }[]
       }
       my_profile: {
@@ -559,9 +870,14 @@ export type Database = {
           d: string
         }[]
       }
+      phone_email: { Args: { p: string }; Returns: string }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
+      }
+      submit_advance_request: {
+        Args: { p_amount: number; p_months?: number; p_reason?: string }
+        Returns: string
       }
       submit_leave_request: {
         Args: {
@@ -570,6 +886,10 @@ export type Database = {
           p_to: string
           p_type: string
         }
+        Returns: string
+      }
+      submit_shift_swap: {
+        Args: { p_colleague: string; p_date: string; p_note?: string }
         Returns: string
       }
     }
