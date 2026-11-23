@@ -33,6 +33,12 @@ const PHONE: Record<Lang, (phone: string, code: string) => string> = {
     `📱 इमेल बिना मोबाइल नम्बरबाट दर्ता गर्नुहोस्:\nलिंक: ${APP_URL}\n→ «मोबाइलबाट दर्ता» → तपाईंको नम्बर ${p} → निमन्त्रणा कोड: ${c} → पासवर्ड छान्नुहोस्।\n(कोड ७ दिन, एक पटक मात्र)`,
 };
 
+const SIGNUP: Record<Lang, string> = {
+  ar: "شرح التسجيل بالصور",
+  en: "Sign-up steps with pictures",
+  bn: "ছবিসহ নিবন্ধনের নিয়ম",
+  ne: "तस्बिरसहित दर्ता गर्ने तरिका",
+};
 const GUIDE: Record<Lang, string> = {
   ar: "طريقة إضافة التطبيق للشاشة الرئيسية",
   en: "How to add the app to your Home Screen",
@@ -52,7 +58,7 @@ export function inviteText(
     if (code && e.phone) parts.push(PHONE[l](e.phone, code));
     return parts.join("\n\n");
   };
-  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name) + `\n\n📲 ${GUIDE[lang]}: ${APP_URL}/guide/${lang}.pdf`;
+  const main = one(lang, lang === "ar" ? e.name : e.nameEn || e.name) + `\n\n🧾 ${SIGNUP[lang]}: ${APP_URL}/signup/${lang}.pdf\n📲 ${GUIDE[lang]}: ${APP_URL}/guide/${lang}.pdf`;
   return lang === "ar" ? main : `${main}\n\n— — —\n\n${one("ar", e.name)}`;
 }
 
