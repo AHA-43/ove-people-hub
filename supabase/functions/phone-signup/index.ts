@@ -71,6 +71,16 @@ Deno.serve(async (req) => {
   const meta = { app_metadata: { phone_login: true }, email_confirm: true, password };
   const created = await admin.auth.admin.createUser({ email, ...meta });
   if (created.error) {
+    const why = `${(created.error as { code?: string }).code || ""} ${created.error.message || ""}`.toLowerCase();
+    // Rejected by the password policy (too weak / found in leaked-password lists): tell the employee, don't treat it as "account exists".
+    if (/weak|pwned|leaked|password/.test(why) && !/exist|registered|duplicate/.test(why)) {
+      console.error("phone-signup: weak password rejected", why);
+      return json({ error: "WEAK_PASSWORD" }, 400);
+    }
+    if (!/exist|registered|duplicate/.test(why)) {
+      console.error("phone-signup: createUser failed", why);
+      return json({ error: "SIGNUP_FAILED" }, 500);
+    }
     // Existing account (code used as "forgot password"): find it and set the new password.
     let userId = "";
     for (let page = 1; page <= 20 && !userId; page++) {
@@ -81,7 +91,11 @@ Deno.serve(async (req) => {
     }
     if (!userId) return json({ error: "SIGNUP_FAILED" }, 500);
     const upd = await admin.auth.admin.updateUserById(userId, meta);
-    if (upd.error) return json({ error: "SIGNUP_FAILED" }, 500);
+    if (upd.error) {
+      const w = `${(upd.error as { code?: string }).code || ""} ${upd.error.message || ""}`.toLowerCase();
+      console.error("phone-signup: update failed", w);
+      return json({ error: /weak|pwned|leaked|password/.test(w) ? "WEAK_PASSWORD" : "SIGNUP_FAILED" }, /weak|pwned|leaked|password/.test(w) ? 400 : 500);
+    }
   }
   await admin
     .from("phone_invites")
