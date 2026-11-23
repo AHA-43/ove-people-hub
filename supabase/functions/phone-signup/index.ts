@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     }
     if (!/exist|registered|duplicate/.test(why)) {
       console.error("phone-signup: createUser failed", why);
-      return json({ error: "SIGNUP_FAILED" }, 500);
+      return json({ error: "SIGNUP_FAILED", reason: why.trim().slice(0, 80) }, 500);
     }
     // Existing account (code used as "forgot password"): find it and set the new password.
     let userId = "";
@@ -89,12 +89,12 @@ Deno.serve(async (req) => {
       if (u) userId = u.id;
       if (!data?.users?.length) break;
     }
-    if (!userId) return json({ error: "SIGNUP_FAILED" }, 500);
+    if (!userId) return json({ error: "SIGNUP_FAILED", reason: "user_not_found_after_exists" }, 500);
     const upd = await admin.auth.admin.updateUserById(userId, meta);
     if (upd.error) {
       const w = `${(upd.error as { code?: string }).code || ""} ${upd.error.message || ""}`.toLowerCase();
       console.error("phone-signup: update failed", w);
-      return json({ error: /weak|pwned|leaked|password/.test(w) ? "WEAK_PASSWORD" : "SIGNUP_FAILED" }, /weak|pwned|leaked|password/.test(w) ? 400 : 500);
+      return json({ error: /weak|pwned|leaked|password/.test(w) ? "WEAK_PASSWORD" : "SIGNUP_FAILED", reason: w.trim().slice(0, 80) }, /weak|pwned|leaked|password/.test(w) ? 400 : 500);
     }
   }
   await admin
