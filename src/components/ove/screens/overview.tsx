@@ -11,6 +11,8 @@ import { PendingBanner } from './pending-banner';
 import { AppAdoption } from './accounts';
 import { endOfService, serviceLabel } from '@/lib/eos';
 import { openAssets } from './custody';
+import { ReportButton } from './report-button';
+import { monthLabel } from '@/lib/monthly-report';
 
 export function Dashboard() {
   const s = useStore(); const rows = monthRows(TODAY.slice(0,7)); const today = rows.filter((r: any) => r.d === TODAY);
@@ -54,6 +56,12 @@ export function Dashboard() {
       <Kpi icon={Clock} tone="gold" n={todayIn ? late : '—'} label="متأخر فوق السماح" />
       <Kpi icon={UserX} tone="red" n={todayIn ? absent : '—'} label="غياب للمراجعة" hint={todayIn ? undefined : 'يظهر بعد استيراد ملف اليوم'} />
     </div>
+    {+TODAY.slice(8, 10) <= 7 ? (() => { const d = new Date(+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 2, 1); const pm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return (
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-olive/40 bg-card px-4 py-3">
+        <span className="font-semibold text-primary">تقرير شهر {monthLabel(pm)} جاهز</span>
+        <span className="text-sm text-muted-foreground">الحضور والتأخير والإجازات والرواتب والوثائق في ملف واحد.</span>
+        <span className="ms-auto"><ReportButton month={pm} label="تحميل التقرير" /></span>
+      </div>); })() : null}
     <PendingBanner />
     <AppAdoption />
     {!imported && <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-sage/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground"><Fingerprint className="size-5 text-sage" />لم تُستورد بصمات الشهر الحالي بعد.<Link to="/attendance" className="ms-auto font-semibold text-primary">استيراد الآن ←</Link></div>}

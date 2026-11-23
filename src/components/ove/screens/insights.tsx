@@ -5,6 +5,7 @@ import { AlarmClock, CalendarCheck, Radio, UserX } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { MN, TODAY, branchOn, cellOf, fmtM, monthRows, t12, dd, addD } from "@/lib/engine";
 import { Kpi, PageTitle, Sel, Tag } from "../ui";
+import { ReportButton } from "./report-button";
 import { cn } from "@/lib/utils";
 
 const C = { forest: "#2B4A2B", olive: "#A9B78A", sage: "#7E8B63", gold: "#B9862C", red: "#B3402F", grid: "rgba(0,0,0,0.06)" };
@@ -61,9 +62,12 @@ export function Insights() {
       <OnShiftNow />
       <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-primary">أداء الحضور</h2>
-        {months.length ? (
-          <Sel aria-label="الشهر" className="max-w-48" value={m} onChange={(e) => setM(e.target.value)} options={months.map((x) => [x, label(x)] as [string, string])} />
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {months.length ? (
+            <Sel aria-label="الشهر" className="max-w-48" value={m} onChange={(e) => setM(e.target.value)} options={months.map((x) => [x, label(x)] as [string, string])} />
+          ) : null}
+          <ReportButton month={m} />
+        </div>
       </div>
       {!rows.length ? (
         <div className="card-soft text-sm text-muted-foreground">ما فيه بيانات بصمة مستوردة لهذا الشهر بعد.</div>
