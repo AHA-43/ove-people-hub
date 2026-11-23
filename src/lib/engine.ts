@@ -367,7 +367,16 @@ export function wzStart(rows, fname, month) {
   var d = detect(rows);
   var W: any = { step: 2, fname: fname, rows: rows, det: d, month: month, dev: '', ent: null, res: null, done: false };
   for (var i = 0; i < Math.min(rows.length, 10); i++) { var mt = String(rows[i][0] || '').match(/(\d{4})[\/-](\d{1,2})[\/-]\d{1,2}\s*-\s*\d{4}/); if (mt) { W.month = mt[1] + '-' + p2(+mt[2]); W.monthAuto = true; break } }
-  if (d) { var cnt = {}, hb = HB(); for (var j = d.hi + 1; j < rows.length; j++) { var nn = norm(rows[j][d.nameCol]); Object.keys(hb).forEach(function (b) { if (hb[b][nn]) cnt[b] = (cnt[b] || 0) + 1 }) } var best = '', bn = 0; Object.keys(cnt).forEach(function (b) { if (cnt[b] > bn) { bn = cnt[b]; best = b } }); W.dev = best; W.devGuess = !!best }
+  if (d) {
+    // Which branch's device: employee numbers already matched to that device count most, then name hints.
+    var cnt = {}, hb = HB(), devs = (S.cfg && S.cfg.branches) || Object.keys(hb);
+    for (var j = d.hi + 1; j < rows.length; j++) {
+      var nn = norm(rows[j][d.nameCol]), id = String(rows[j][d.idCol] == null ? '' : rows[j][d.idCol]).trim();
+      devs.forEach(function (b) { if (id && S.alias && S.alias['id:' + b + '|' + id]) cnt[b] = (cnt[b] || 0) + 3 });
+      Object.keys(hb).forEach(function (b) { if (hb[b][nn]) cnt[b] = (cnt[b] || 0) + 1 });
+    }
+    var best = '', bn = 0; Object.keys(cnt).forEach(function (b) { if (cnt[b] > bn) { bn = cnt[b]; best = b } }); W.dev = best; W.devGuess = !!best;
+  }
   return W;
 }
 export function buildEnt(W) {
