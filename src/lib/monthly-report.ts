@@ -14,7 +14,10 @@ export const monthLabel = (m: string) => `${MN[+m.slice(5, 7) - 1]} ${m.slice(0,
 
 export type PayrollInfo = { paid: boolean; total: number; count: number; note?: string } | null;
 
-export function monthlyReportHtml(s: any, m: string, pay: PayrollInfo) {
+export type RatingRow = { emp_id: string; score: number; note: string };
+const STARS = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+
+export function monthlyReportHtml(s: any, m: string, pay: PayrollInfo, ratings: RatingRow[] = []) {
   const emps = (s.emps as any[]).filter((e) => e.status !== "inactive" && !isTestEmployee(e.name));
   const ids = new Set(emps.map((e) => e.id));
   const rows = (monthRows(m) as any[]).filter((r) => ids.has(r.e.id));
@@ -102,6 +105,15 @@ export function monthlyReportHtml(s: any, m: string, pay: PayrollInfo) {
     ${h2("الرواتب")}
     <div style="display:flex;gap:10px">${card(money(payTotal) + " ريال", pay ? "إجمالي الصافي المصروف" : "الصافي التقديري (قبل الخصومات)")}${card(String(payCount), pay ? "قسيمة" : "موظف براتب مسجّل")}${card(pay ? "معتمدة ✓" : "لم تُعتمد", pay ? (pay.note || "تم الصرف") : "اعتمدها من صفحة الرواتب", pay ? C.ok : C.gold)}</div>
     ${noSalary.length ? `<div style="margin-top:8px;color:${C.gold};font-size:13px">بدون راتب مسجّل: ${noSalary.map(esc).join("، ")}</div>` : ""}
+
+    ${h2("تقييم الأداء")}
+    ${(() => {
+      const rated = ratings.filter((r) => ids.has(r.emp_id)).map((r) => ({ ...r, name: emps.find((e) => e.id === r.emp_id)?.name || "" })).sort((a, b) => b.score - a.score);
+      if (!rated.length) return none("ما تم تقييم أحد لهذا الشهر. قيّمهم من صفحة «تقييم الأداء».");
+      const avg = Math.round((rated.reduce((t, r) => t + r.score, 0) / rated.length) * 10) / 10;
+      return `<div style="color:${C.muted};font-size:13px;margin:-4px 0 8px">تم تقييم ${rated.length} من ${emps.length} · المتوسط ${avg} من 5</div>` +
+        table(["الموظف", "التقييم", "ملاحظة"], rated.map((r) => [`<b>${esc(r.name)}</b>`, `<span style="color:${C.gold};font-size:16px;letter-spacing:1px">${STARS(r.score)}</span>`, esc(r.note || "—")]));
+    })()}
 
     ${h2("الوثائق والعقود (منتهية أو تنتهي خلال 60 يوم)")}
     ${docAlerts.length ? table(["الموظف", "الوثيقة", "التاريخ", "الحالة"], docAlerts.map((x) => [`<b>${esc(x.name)}</b>`, esc(x.what), x.date || "—", `<span style="color:${docColor(x.d)};font-weight:700">${docText(x.d)}</span>`])) : none("كل الوثائق والعقود سارية لأكثر من 60 يوم.")}

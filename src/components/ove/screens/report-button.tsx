@@ -17,7 +17,8 @@ export function ReportButton({ month, variant = "default", label }: { month: str
     try {
       const { data } = await (supabase.from as any)("payroll_runs").select("total,count,note").eq("month", month).maybeSingle();
       const pay: PayrollInfo = data ? { paid: true, total: +data.total, count: +data.count, note: data.note || undefined } : null;
-      await downloadSchedulePdf(monthlyReportHtml(s, month, pay), `ove-report-${month}.pdf`, "portrait");
+      const { data: rs } = await (supabase.from as any)("emp_ratings").select("emp_id,score,note").eq("month", month);
+      await downloadSchedulePdf(monthlyReportHtml(s, month, pay, rs || []), `ove-report-${month}.pdf`, "portrait");
     } catch {
       toast.error("تعذّر إنشاء التقرير");
     } finally {
