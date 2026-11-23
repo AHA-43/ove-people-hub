@@ -74,6 +74,48 @@ export type Database = {
         }
         Relationships: []
       }
+      announcements: {
+        Row: {
+          author: string
+          author_emp: string | null
+          author_kind: string
+          body: string
+          branch: string
+          created_at: string
+          expires_on: string | null
+          id: string
+          owner_id: string
+          pinned: boolean
+          title: string
+        }
+        Insert: {
+          author?: string
+          author_emp?: string | null
+          author_kind?: string
+          body?: string
+          branch?: string
+          created_at?: string
+          expires_on?: string | null
+          id?: string
+          owner_id?: string
+          pinned?: boolean
+          title: string
+        }
+        Update: {
+          author?: string
+          author_emp?: string | null
+          author_kind?: string
+          body?: string
+          branch?: string
+          created_at?: string
+          expires_on?: string | null
+          id?: string
+          owner_id?: string
+          pinned?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
       att_months: {
         Row: {
           data: Json
@@ -167,6 +209,102 @@ export type Database = {
           month?: string
           owner_id?: string
           summary?: Json | null
+        }
+        Relationships: []
+      }
+      emp_assets: {
+        Row: {
+          created_at: string
+          emp_id: string
+          given_on: string
+          id: string
+          kind: string
+          name: string
+          note: string
+          owner_id: string
+          returned_on: string | null
+          serial: string
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          emp_id: string
+          given_on?: string
+          id?: string
+          kind?: string
+          name: string
+          note?: string
+          owner_id?: string
+          returned_on?: string | null
+          serial?: string
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          emp_id?: string
+          given_on?: string
+          id?: string
+          kind?: string
+          name?: string
+          note?: string
+          owner_id?: string
+          returned_on?: string | null
+          serial?: string
+          value?: number | null
+        }
+        Relationships: []
+      }
+      emp_documents: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          doc_no: string
+          emp_id: string
+          expires_on: string
+          file_name: string
+          id: string
+          kind: string
+          mime: string
+          note: string
+          owner_id: string
+          path: string
+          size: number
+          source: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          doc_no?: string
+          emp_id: string
+          expires_on?: string
+          file_name?: string
+          id?: string
+          kind: string
+          mime?: string
+          note?: string
+          owner_id?: string
+          path: string
+          size?: number
+          source?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          doc_no?: string
+          emp_id?: string
+          expires_on?: string
+          file_name?: string
+          id?: string
+          kind?: string
+          mime?: string
+          note?: string
+          owner_id?: string
+          path?: string
+          size?: number
+          source?: string
+          status?: string
         }
         Relationships: []
       }
@@ -298,6 +436,10 @@ export type Database = {
           emp_id: string
           from_d: string
           id: string
+          mgr_at: string | null
+          mgr_name: string
+          mgr_note: string
+          mgr_opinion: string | null
           owner_id: string
           reason: string
           status: string
@@ -312,6 +454,10 @@ export type Database = {
           emp_id: string
           from_d: string
           id?: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
           owner_id: string
           reason?: string
           status?: string
@@ -326,6 +472,10 @@ export type Database = {
           emp_id?: string
           from_d?: string
           id?: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
           owner_id?: string
           reason?: string
           status?: string
@@ -367,6 +517,59 @@ export type Database = {
           type?: string | null
         }
         Relationships: []
+      }
+      letter_requests: {
+        Row: {
+          addressee: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string
+          doc_id: string | null
+          emp_id: string
+          id: string
+          kind: string
+          lang: string
+          owner_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          addressee?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          doc_id?: string | null
+          emp_id: string
+          id?: string
+          kind?: string
+          lang?: string
+          owner_id: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          addressee?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          doc_id?: string | null
+          emp_id?: string
+          id?: string
+          kind?: string
+          lang?: string
+          owner_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letter_requests_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "emp_documents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -440,6 +643,95 @@ export type Database = {
         }
         Relationships: []
       }
+      payroll_runs: {
+        Row: {
+          count: number
+          month: string
+          note: string
+          owner_id: string
+          paid_at: string
+          total: number
+        }
+        Insert: {
+          count?: number
+          month: string
+          note?: string
+          owner_id?: string
+          paid_at?: string
+          total?: number
+        }
+        Update: {
+          count?: number
+          month?: string
+          note?: string
+          owner_id?: string
+          paid_at?: string
+          total?: number
+        }
+        Relationships: []
+      }
+      payslips: {
+        Row: {
+          absence_days: number
+          absence_ded: number
+          advance: number
+          basic: number
+          created_at: string
+          details: Json
+          emp_id: string
+          gross: number
+          housing: number
+          month: string
+          net: number
+          other_allow: number
+          owner_id: string
+          penalties: number
+          transport: number
+        }
+        Insert: {
+          absence_days?: number
+          absence_ded?: number
+          advance?: number
+          basic?: number
+          created_at?: string
+          details?: Json
+          emp_id: string
+          gross?: number
+          housing?: number
+          month: string
+          net?: number
+          other_allow?: number
+          owner_id?: string
+          penalties?: number
+          transport?: number
+        }
+        Update: {
+          absence_days?: number
+          absence_ded?: number
+          advance?: number
+          basic?: number
+          created_at?: string
+          details?: Json
+          emp_id?: string
+          gross?: number
+          housing?: number
+          month?: string
+          net?: number
+          other_allow?: number
+          owner_id?: string
+          penalties?: number
+          transport?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payslips_owner_id_month_fkey"
+            columns: ["owner_id", "month"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["owner_id", "month"]
+          },
+        ]
+      }
       penalties: {
         Row: {
           amount: number
@@ -488,6 +780,63 @@ export type Database = {
           penalty?: string
           status?: string
           step?: number
+        }
+        Relationships: []
+      }
+      permission_requests: {
+        Row: {
+          created_at: string
+          d: string
+          decided_at: string | null
+          decision_note: string
+          emp_id: string
+          id: string
+          kind: string
+          mgr_at: string | null
+          mgr_name: string
+          mgr_note: string
+          mgr_opinion: string | null
+          minutes: number
+          owner_id: string
+          reason: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          d: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id: string
+          id?: string
+          kind: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
+          minutes: number
+          owner_id: string
+          reason?: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          d?: string
+          decided_at?: string | null
+          decision_note?: string
+          emp_id?: string
+          id?: string
+          kind?: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
+          minutes?: number
+          owner_id?: string
+          reason?: string
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -670,6 +1019,10 @@ export type Database = {
           decided_at: string | null
           decision_note: string
           id: string
+          mgr_at: string | null
+          mgr_name: string
+          mgr_note: string
+          mgr_opinion: string | null
           note: string
           owner_id: string
           requester_emp: string
@@ -683,6 +1036,10 @@ export type Database = {
           decided_at?: string | null
           decision_note?: string
           id?: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
           note?: string
           owner_id: string
           requester_emp: string
@@ -696,6 +1053,10 @@ export type Database = {
           decided_at?: string | null
           decision_note?: string
           id?: string
+          mgr_at?: string | null
+          mgr_name?: string
+          mgr_note?: string
+          mgr_opinion?: string | null
           note?: string
           owner_id?: string
           requester_emp?: string
@@ -704,14 +1065,64 @@ export type Database = {
         }
         Relationships: []
       }
+      web_push_subs: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          lang: string
+          p256dh: string
+          ua: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          lang?: string
+          p256dh: string
+          ua?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          lang?: string
+          p256dh?: string
+          ua?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      branch_leaves: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          from_d: string
+          name: string
+          pending: boolean
+          to_d: string
+        }[]
+      }
       cancel_advance_request: { Args: { p_id: string }; Returns: undefined }
+      cancel_document: { Args: { p_id: string }; Returns: undefined }
       cancel_leave_request: { Args: { p_id: string }; Returns: undefined }
+      cancel_letter_request: { Args: { p_id: string }; Returns: undefined }
+      cancel_permission_request: { Args: { p_id: string }; Returns: undefined }
       cancel_shift_swap: { Args: { p_id: string }; Returns: undefined }
+      delete_web_push: { Args: { p_endpoint: string }; Returns: undefined }
+      emp_user_ids: {
+        Args: { p_emp: string; p_owner: string }
+        Returns: string[]
+      }
       get_policy: {
         Args: { p_key: string }
         Returns: {
@@ -720,7 +1131,55 @@ export type Database = {
           updated_at: string
         }[]
       }
+      hr_account_status: {
+        Args: never
+        Returns: {
+          emp_id: string
+          invite_expires: string
+          invite_sent: string
+          invite_used: string
+          last_sign_in: string
+          push: boolean
+          signed_up: boolean
+          via: string
+        }[]
+      }
+      hr_close_payroll: {
+        Args: { p_month: string; p_note?: string; p_rows: Json }
+        Returns: number
+      }
+      hr_leave_balances: {
+        Args: { p_as_of?: string }
+        Returns: {
+          accrued: number
+          balance: number
+          base_rate: number
+          emp_id: string
+          opening: number
+          pending: number
+          rate: number
+          service_years: number
+          since: string
+          used: number
+        }[]
+      }
+      hr_reopen_payroll: { Args: { p_month: string }; Returns: undefined }
       is_branch_manager: { Args: never; Returns: boolean }
+      is_my_pending_upload: { Args: { p_path: string }; Returns: boolean }
+      leave_balance_of: {
+        Args: { p_as_of?: string; p_emp: string; p_owner: string }
+        Returns: {
+          accrued: number
+          balance: number
+          base_rate: number
+          opening: number
+          pending: number
+          rate: number
+          service_years: number
+          since: string
+          used: number
+        }[]
+      }
       mgr_attendance: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -729,6 +1188,7 @@ export type Database = {
           punches: string[]
         }[]
       }
+      mgr_delete_announcement: { Args: { p_id: string }; Returns: undefined }
       mgr_leaves: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -739,6 +1199,44 @@ export type Database = {
           to_d: string
           type: string
         }[]
+      }
+      mgr_post_announcement: {
+        Args: {
+          p_body: string
+          p_branch: string
+          p_days?: number
+          p_title: string
+        }
+        Returns: string
+      }
+      mgr_requests: {
+        Args: never
+        Returns: {
+          branch: string
+          colleague: string
+          created_at: string
+          d: string
+          emp_id: string
+          from_d: string
+          id: string
+          kind: string
+          mgr_note: string
+          mgr_opinion: string
+          minutes: number
+          name: string
+          note: string
+          to_d: string
+          type: string
+        }[]
+      }
+      mgr_review: {
+        Args: {
+          p_id: string
+          p_kind: string
+          p_note?: string
+          p_opinion: string
+        }
+        Returns: undefined
       }
       mgr_roster: {
         Args: { p_from: string; p_to: string }
@@ -765,6 +1263,32 @@ export type Database = {
           rest_day: string
           shift_in: string
           shift_out: string
+        }[]
+      }
+      my_announcements: {
+        Args: never
+        Returns: {
+          author: string
+          author_kind: string
+          body: string
+          branch: string
+          created_at: string
+          id: string
+          mine: boolean
+          pinned: boolean
+          title: string
+        }[]
+      }
+      my_assets: {
+        Args: never
+        Returns: {
+          given_on: string
+          id: string
+          kind: string
+          name: string
+          note: string
+          returned_on: string
+          serial: string
         }[]
       }
       my_attendance: {
@@ -795,6 +1319,24 @@ export type Database = {
           status: string
         }[]
       }
+      my_doc_folder: { Args: never; Returns: string }
+      my_documents: {
+        Args: never
+        Returns: {
+          created_at: string
+          doc_no: string
+          expires_on: string
+          file_name: string
+          id: string
+          kind: string
+          mime: string
+          note: string
+          path: string
+          size: number
+          source: string
+          status: string
+        }[]
+      }
       my_employee: {
         Args: never
         Returns: {
@@ -815,6 +1357,20 @@ export type Database = {
           start_date: string
         }[]
       }
+      my_leave_balance: {
+        Args: never
+        Returns: {
+          accrued: number
+          balance: number
+          base_rate: number
+          opening: number
+          pending: number
+          rate: number
+          service_years: number
+          since: string
+          used: number
+        }[]
+      }
       my_leaves: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -823,6 +1379,24 @@ export type Database = {
           id: string
           to_d: string
           type: string
+        }[]
+      }
+      my_payslips: {
+        Args: never
+        Returns: {
+          absence_days: number
+          absence_ded: number
+          advance: number
+          basic: number
+          details: Json
+          gross: number
+          housing: number
+          month: string
+          net: number
+          other_allow: number
+          paid_at: string
+          penalties: number
+          transport: number
         }[]
       }
       my_penalties: {
@@ -871,12 +1445,48 @@ export type Database = {
         }[]
       }
       phone_email: { Args: { p: string }; Returns: string }
+      push_sub_gone: {
+        Args: { p_endpoint: string; p_secret: string }
+        Returns: undefined
+      }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
       }
+      remind_docs: { Args: never; Returns: number }
+      remind_shift: { Args: never; Returns: number }
+      remind_shift_hook: { Args: { p_secret: string }; Returns: number }
+      remind_tomorrow: { Args: never; Returns: number }
+      remind_tomorrow_hook: { Args: { p_secret: string }; Returns: number }
+      save_web_push: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_lang?: string
+          p_p256dh: string
+          p_ua?: string
+        }
+        Returns: undefined
+      }
+      send_test_push: { Args: never; Returns: undefined }
+      shift_start_on: {
+        Args: { p_d: string; p_emp: string; p_owner: string }
+        Returns: string
+      }
       submit_advance_request: {
         Args: { p_amount: number; p_months?: number; p_reason?: string }
+        Returns: string
+      }
+      submit_document: {
+        Args: {
+          p_doc_no?: string
+          p_expires_on?: string
+          p_file_name: string
+          p_kind: string
+          p_mime: string
+          p_path: string
+          p_size: number
+        }
         Returns: string
       }
       submit_leave_request: {
@@ -885,6 +1495,19 @@ export type Database = {
           p_reason?: string
           p_to: string
           p_type: string
+        }
+        Returns: string
+      }
+      submit_letter_request: {
+        Args: { p_addressee: string; p_kind: string; p_lang?: string }
+        Returns: string
+      }
+      submit_permission_request: {
+        Args: {
+          p_d: string
+          p_kind: string
+          p_minutes: number
+          p_reason?: string
         }
         Returns: string
       }
