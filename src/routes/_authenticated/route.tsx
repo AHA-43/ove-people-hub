@@ -4,6 +4,7 @@ import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network,
 import { supabase } from "@/integrations/supabase/client";
 import { loadAll, loaded, useStore } from "@/lib/store";
 import { Logo } from "@/components/ove/ui";
+import { usePending } from "@/components/ove/screens/pending-banner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ const MAIN = [
   { to: "/attendance", label: "الحضور", icon: Fingerprint },
 ] as const;
 const MORE = [
-  { to: "/leave", label: "الإجازات", icon: Plane },
+  { to: "/leave", label: "الإجازات والسلف", icon: Plane },
   { to: "/payroll", label: "الرواتب", icon: Wallet },
   { to: "/contracts", label: "العقود", icon: FileText },
   { to: "/org", label: "الهيكل التنظيمي", icon: Network },
@@ -37,6 +38,8 @@ function Shell() {
   const [more, setMore] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
+  const pending = usePending();
+  const waiting = pending.leave + pending.swap + pending.adv;
   useEffect(() => { if (!loaded) loadAll().catch((e) => setErr(e?.message || "تعذّر تحميل البيانات")); }, []);
 
   async function signOut() {
@@ -44,48 +47,126 @@ function Shell() {
     nav({ to: "/auth", replace: true });
   }
 
+  const badge = (to: NavTo) =>
+    to === "/leave" && waiting ? (
+      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-white">{waiting}</span>
+    ) : null;
+
   return (
-    <div className="min-h-screen pb-24 md:pb-8">
-      <header className="sticky top-0 z-30 bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+    <div className="min-h-screen pb-28 md:pb-10 md:ps-64">
+      {/* Desktop sidebar (start side = right in RTL) */}
+      <aside className="hero-forest fixed inset-y-0 start-0 z-40 hidden w-64 flex-col p-4 md:flex">
+        <Link to="/dashboard" className="mb-8 mt-2 flex items-center gap-3 px-2">
+          <Logo size="md" />
+          <span className="text-xs leading-tight text-white/60">
+            الموارد
+            <br />
+            البشرية
+          </span>
+        </Link>
+        <NavGroup title="الأساسية">
+          {MAIN.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} />)}
+        </NavGroup>
+        <NavGroup title="الإدارة">
+          {MORE.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} extra={badge(i.to)} />)}
+        </NavGroup>
+        <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-olive font-bold text-forest-deep">م</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">المالك</div>
+              <div className="truncate text-[11px] text-white/55">OVE Café</div>
+            </div>
+            <button onClick={signOut} className="inline-flex size-9 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white" aria-label="تسجيل الخروج" title="تسجيل الخروج">
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="hero-forest sticky top-0 z-30 md:hidden">
+        <div className="flex items-center justify-between px-4 py-3">
           <Link to="/dashboard"><Logo size="sm" /></Link>
-          <nav className="hidden md:flex items-center gap-1 text-sm">
-            {[...MAIN, ...MORE].map((i) => (
-              <Link key={i.to} to={i.to} className="rounded-full px-3 py-1.5 opacity-80 hover:opacity-100" activeProps={{ className: "bg-primary-foreground/15 opacity-100" }}>{i.label}</Link>
-            ))}
-          </nav>
-          <button onClick={signOut} className="flex items-center gap-1 text-xs opacity-80 hover:opacity-100" aria-label="تسجيل الخروج"><LogOut className="size-4" /><span className="hidden sm:inline">خروج</span></button>
+          <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs" aria-label="تسجيل الخروج"><LogOut className="size-3.5" />خروج</button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5">
-        {err ? <div className="card-soft text-destructive">{err}</div> : !loaded ? <div className="py-20 text-center text-muted-foreground">جاري التحميل…</div> : <Outlet />}
+      <main key={loc.pathname} className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8 animate-in fade-in duration-300">
+        {err ? <div className="card-soft text-destructive">{err}</div> : !loaded ? <Loading /> : <Outlet />}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t bg-card md:hidden">
+      {/* Mobile floating tab bar */}
+      <nav className="fixed inset-x-3 bottom-3 z-30 rounded-[1.75rem] border border-black/5 bg-card/90 p-1.5 shadow-lift backdrop-blur-xl md:hidden">
         <div className="grid grid-cols-5">
           {MAIN.map((i) => (
-            <Link key={i.to} to={i.to} className="flex flex-col items-center gap-1 py-2.5 text-[11px] text-muted-foreground" activeProps={{ className: "text-primary font-semibold" }}>
-              <i.icon className="size-5" />{i.label}
+            <Link key={i.to} to={i.to} className="group flex flex-col items-center gap-1 py-1 text-[11px] text-muted-foreground" activeProps={{ className: "is-active text-primary font-bold" }}>
+              <span className="inline-flex h-8 w-14 items-center justify-center rounded-2xl transition group-[.is-active]:bg-primary group-[.is-active]:text-primary-foreground group-[.is-active]:shadow-glow">
+                <i.icon className="size-5" />
+              </span>
+              {i.label}
             </Link>
           ))}
-          <button onClick={() => setMore(true)} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px] text-muted-foreground", MORE.some((m) => loc.pathname.startsWith(m.to)) && "text-primary font-semibold")}>
-            <Menu className="size-5" />المزيد
+          <button onClick={() => setMore(true)} className={cn("group flex flex-col items-center gap-1 py-1 text-[11px] text-muted-foreground", MORE.some((m) => loc.pathname.startsWith(m.to)) && "is-active text-primary font-bold")}>
+            <span className="relative inline-flex h-8 w-14 items-center justify-center rounded-2xl transition group-[.is-active]:bg-primary group-[.is-active]:text-primary-foreground">
+              <Menu className="size-5" />
+              {waiting ? <span className="absolute -top-1 end-2 inline-flex min-w-4 items-center justify-center rounded-full border-2 border-card bg-gold px-1 text-[9px] font-bold text-white">{waiting}</span> : null}
+            </span>
+            المزيد
           </button>
         </div>
       </nav>
       <Sheet open={more} onOpenChange={setMore}>
-        <SheetContent side="bottom" dir="rtl" className="rounded-t-3xl">
+        <SheetContent side="bottom" dir="rtl" className="rounded-t-[2rem]">
           <SheetHeader><SheetTitle className="text-start text-primary">المزيد</SheetTitle></SheetHeader>
-          <div className="grid grid-cols-2 gap-2 p-4">
+          <div className="grid grid-cols-2 gap-2.5 p-4 pt-0">
             {MORE.map((i) => (
-              <Link key={i.to} to={i.to} onClick={() => setMore(false)} className="flex items-center gap-2 rounded-xl border bg-background p-3 text-sm">
-                <i.icon className="size-4 text-sage" />{i.label}
+              <Link key={i.to} to={i.to} onClick={() => setMore(false)} className="flex items-center gap-3 rounded-2xl border border-black/5 bg-background p-3 text-sm font-medium shadow-soft">
+                <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-primary"><i.icon className="size-4" /></span>
+                {i.label}
+                {badge(i.to)}
               </Link>
             ))}
           </div>
         </SheetContent>
       </Sheet>
+    </div>
+  );
+}
+
+function NavGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-6">
+      <div className="mb-2 px-3 text-[11px] font-medium tracking-wide text-white/45">{title}</div>
+      <div className="space-y-1">{children}</div>
+    </div>
+  );
+}
+
+type NavTo = (typeof MAIN)[number]["to"] | (typeof MORE)[number]["to"];
+function SideLink({ to, label, icon: Icon, extra }: { to: NavTo; label: string; icon: React.ComponentType<{ className?: string }>; extra?: React.ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/70 transition hover:bg-white/8 hover:text-white"
+      activeProps={{ className: "is-active bg-white/12 !text-white font-semibold shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" }}
+    >
+      <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-olive opacity-0 transition group-[.is-active]:opacity-100" />
+      <Icon className="size-[18px] shrink-0 opacity-80 group-[.is-active]:text-olive group-[.is-active]:opacity-100" />
+      {label}
+      {extra}
+    </Link>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="space-y-4">
+      <div className="h-44 animate-pulse rounded-3xl bg-primary/10" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-3xl bg-card shadow-soft" />)}
+      </div>
+      <div className="h-64 animate-pulse rounded-3xl bg-card shadow-soft" />
     </div>
   );
 }

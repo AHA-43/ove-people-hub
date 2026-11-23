@@ -12,8 +12,8 @@ const count = async (t: string) => {
   return error ? 0 : n || 0;
 };
 
-/** Shows how many employee-app requests are waiting for a decision. Hidden when there are none. */
-export function PendingBanner() {
+/** Pending employee-app requests, refreshed every minute. */
+export function usePending() {
   const [n, setN] = useState({ leave: 0, swap: 0, adv: 0 });
   useEffect(() => {
     let alive = true;
@@ -28,6 +28,12 @@ export function PendingBanner() {
       clearInterval(t);
     };
   }, []);
+  return n;
+}
+
+/** Shows how many employee-app requests are waiting for a decision. Hidden when there are none. */
+export function PendingBanner() {
+  const n = usePending();
   if (!n.leave && !n.swap && !n.adv) return null;
   const parts = [
     n.leave ? `${n.leave} طلب إجازة` : "",
@@ -39,11 +45,14 @@ export function PendingBanner() {
   return (
     <Link
       to="/leave"
-      className="mt-4 flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-primary hover:bg-primary/10"
+      className="group mt-4 flex items-center gap-3 rounded-2xl border border-gold/30 bg-sand/70 px-4 py-3 text-[#6b4a12] shadow-soft transition hover:shadow-lift"
     >
-      <Bell className="h-5 w-5 shrink-0" />
+      <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold text-white">
+        <Bell className="h-5 w-5" />
+        <span className="absolute -top-1 -end-1 size-3 animate-ping rounded-full bg-gold/70" />
+      </span>
       <span className="font-semibold">بانتظار قرارك: {parts}</span>
-      <span className="ms-auto text-sm underline">افتح الطلبات</span>
+      <span className="ms-auto inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-medium transition group-hover:bg-white">افتح الطلبات ←</span>
     </Link>
   );
 }

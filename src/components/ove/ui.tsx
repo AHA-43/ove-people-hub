@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes } from "react";
+import { createContext, useContext, useId, type ComponentType, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { t12 } from "@/lib/engine";
@@ -30,7 +30,7 @@ export function Card({ title, children, warn, className, action }: { title?: Rea
     <section className={cn("card-soft", warn && "border-warn bg-warn-soft", className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h3 className="text-base font-semibold text-primary">{title}</h3>}
+          {title && <h3 className="text-base font-bold text-primary">{title}</h3>}
           {action}
         </div>
       )}
@@ -39,11 +39,26 @@ export function Card({ title, children, warn, className, action }: { title?: Rea
   );
 }
 
-export function Kpi({ n, label }: { n: ReactNode; label: string }) {
+export type Tone = "forest" | "green" | "gold" | "red" | "blue";
+const TONE: Record<Tone, { chip: string; num: string }> = {
+  forest: { chip: "bg-primary text-primary-foreground", num: "text-primary" },
+  green: { chip: "bg-st-green-soft text-st-green", num: "text-st-green" },
+  gold: { chip: "bg-sand text-gold", num: "text-gold" },
+  red: { chip: "bg-st-red-soft text-st-red", num: "text-st-red" },
+  blue: { chip: "bg-[#e2ebef] text-[#3a5a6e]", num: "text-[#3a5a6e]" },
+};
+export function Kpi({ n, label, icon: Icon, tone = "forest", hint }: { n: ReactNode; label: string; icon?: ComponentType<{ className?: string }>; tone?: Tone; hint?: ReactNode }) {
+  const t = TONE[tone];
   return (
-    <div className="rounded-2xl bg-card border p-4">
-      <div className="text-2xl font-bold text-primary">{n}</div>
-      <div className="text-xs text-muted-foreground mt-1">{label}</div>
+    <div className="group relative overflow-hidden rounded-3xl border border-black/5 bg-card p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift">
+      {Icon && (
+        <div className={cn("mb-3 inline-flex size-10 items-center justify-center rounded-2xl", t.chip)}>
+          <Icon className="size-5" />
+        </div>
+      )}
+      <div className={cn("text-3xl font-bold tabular-nums leading-none", Icon ? t.num : "text-primary")}>{n}</div>
+      <div className="mt-1.5 text-xs text-muted-foreground">{label}</div>
+      {hint && <div className="mt-2 text-[11px] text-muted-foreground/80">{hint}</div>}
     </div>
   );
 }
@@ -103,9 +118,10 @@ export function Bar({ children }: { children: ReactNode }) {
 }
 export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-4">
-      <h1 className="text-xl font-bold text-primary">{children}</h1>
-      {sub && <p className="text-sm text-muted-foreground mt-1">{sub}</p>}
+    <div className="mb-6 animate-in fade-in slide-in-from-bottom-1 duration-300">
+      <span className="mb-2 block h-1.5 w-8 rounded-full bg-olive" />
+      <h1 className="text-2xl font-bold tracking-tight text-primary md:text-[1.75rem]">{children}</h1>
+      {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
     </div>
   );
 }
