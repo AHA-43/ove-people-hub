@@ -142,7 +142,7 @@ export async function downloadSchedulePdf(html: string, fileName: string) {
 }
 
 const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const EN_BRANCH: Record<string, string> = { "فرع الروضة": "Al Rawdah Branch", "فرع السلام": "Al Salam Branch", "فرع الملك": "Al Malik Branch" };
+const EN_BRANCH: Record<string, string> = { "فرع الروضة": "Al Rawdah Branch", "فرع السلام": "Al Salam Branch", "فرع الملك": "King Abdullah Road Branch" };
 export const enBranch = (b: string) => EN_BRANCH[b] ?? b;
 export const enDay = (d: Date) => EN_DAYS[d.getDay()] ?? "";
 /** '14:30' → '2:30 PM' */
