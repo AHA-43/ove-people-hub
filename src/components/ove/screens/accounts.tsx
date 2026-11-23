@@ -49,7 +49,7 @@ const upsertInvite = (row: Record<string, unknown>) =>
 export async function inviteOne(e: any): Promise<InviteResult> {
   const r = await sendInvite(e, { upsertInvite });
   if (r === "no-contact") toast.error("أضف جوال الموظف أو إيميله أولاً من نموذج الموظف.");
-  else if (r === "failed") toast.error("تعذّر إنشاء رمز الدعوة.");
+  else if (r === "failed") toast.error("تعذّر إنشاء رمز الدعوة، ما أُرسلت الرسالة. حاول مرة ثانية بعد دقائق.");
   else if (r === "copied") toast.success("نُسخت رسالة الدعوة، الصقها في واتساب.");
   refreshAccounts();
   return r;

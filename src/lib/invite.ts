@@ -107,11 +107,12 @@ export async function sendInvite(
       used_at: null,
       fails: 0,
     });
-    if (!error) code = inv.code;
-    else if (!e.email) {
+    if (error) {
+      // Never send a phone invite without its code: the employee could not sign up with it.
       win?.close();
       return "failed";
     }
+    code = inv.code;
   }
   const text = inviteText(e, code);
   if (hasPhone) {
