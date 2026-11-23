@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone } from "lucide-react";
+import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAll, loaded, useStore } from "@/lib/store";
 import { Logo } from "@/components/ove/ui";
@@ -28,6 +28,7 @@ const MORE = [
   { to: "/payroll", label: "الرواتب", icon: Wallet },
   { to: "/announcements", label: "الإعلانات", icon: Megaphone },
   { to: "/contracts", label: "العقود", icon: FileText },
+  { to: "/custody", label: "العُهد", icon: Package },
   { to: "/org", label: "الهيكل التنظيمي", icon: Network },
   { to: "/audit", label: "سجل التتبع", icon: History },
   { to: "/data", label: "البيانات والإعدادات", icon: Database },
