@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { AppStatus, InviteQueue, inviteOne, useAccounts } from "./accounts";
 import { EmployeeDocs } from "./docs-archive";
 import { DocsFill } from "./docs-fill";
+import { DocsBulk } from "./docs-bulk";
 import { openProfile } from "./profile";
 
 export function Employees() {
@@ -178,6 +179,7 @@ export function Employees() {
         </Button>
         <InviteQueue />
         <DocsFill />
+        <DocsBulk />
         <Exports name="ove-employees" rows={rows} />
       </Bar>
       <div className="mt-5">
