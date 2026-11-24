@@ -158,6 +158,8 @@ export function monthRows(m) {
       if (e.start && D < e.start) continue;
       if (rec) { var r = analyze(e, D, rec); r.k = k; rows.push(r); continue }
       if (!last || D > last) continue;
+      // Someone who left (inactive) is not expected to punch: no made-up absence days. Their recorded days stay.
+      if (e.status === 'inactive') continue;
       if (!shiftOn(e, D)) continue;
       var ov = S.ov[k], lv = leaveOn(e.id, D), st, ok = true;
       var ro = S.roster[k];
