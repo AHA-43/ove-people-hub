@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Loads the owner's data from Lovable Cloud into the engine state S (reference shape),
 // and persists changes by diffing S against the last saved snapshot.
+import { readOnly } from "@/lib/readonly";
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { S, setS, normalizeState, setLogSink, refreshToday } from "./engine";
@@ -159,6 +160,7 @@ async function mergeServerPunches(ups: Row[], base: Record<string, string>) {
 let saving: Promise<void> = Promise.resolve();
 /** Persist all changes in S (like the reference save()). */
 export function save(): Promise<void> {
+  if (readOnly) return Promise.reject(new Error("وضع المشاهدة: التعديل غير متاح"));
   bump();
   saving = saving.catch(() => {}).then(async () => { await persist(); await auditSaving; }).catch((e) => { console.error("save failed", e?.message); throw e; });
   return saving;
