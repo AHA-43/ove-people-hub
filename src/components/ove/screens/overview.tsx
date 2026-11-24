@@ -27,7 +27,8 @@ export function Dashboard() {
   const active = s.emps.filter((e: any) => e.status !== 'inactive');
   const present = today.filter((r: any) => !r.absent).length;
   const late = today.filter((r: any) => r.over > 0).length;
-  const absent = today.filter((r: any) => r.absent && r.needs).length;
+  const absentToday = today.filter((r: any) => r.absent && r.needs);
+  const absent = absentToday.length;
   const scheduled = (s.cfg.branches as string[]).reduce((n, b) => { const c = coverOf(b, TODAY); return n + c.am + c.pm; }, 0);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
@@ -60,6 +61,13 @@ export function Dashboard() {
     </section>
     <HealthBanner />
     <PendingBanner />
+    {todayIn && absentToday.length ? (
+      <section className="card-soft mt-4">
+        <h2 className="mb-1 flex items-center gap-2 font-bold text-primary"><UserX className="size-5 text-st-red" />غياب اليوم <span className="rounded-full bg-st-red/10 px-2 text-xs text-st-red">{absentToday.length}</span></h2>
+        <p className="mb-2 text-xs text-muted-foreground">عندهم دوام اليوم وما لهم بصمة. راجعهم أو سجّل لهم إجازة.</p>
+        <ShortList empty="" items={absentToday.map((r: any) => ({ key: r.e.id, emp: r.e.id, title: r.e.name, sub: r.e.branch || r.e.cat || '', tag: <Tag c="t-r">بدون بصمة</Tag> }))} />
+      </section>
+    ) : null}
     <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi icon={Users} tone="forest" n={active.length} label="على رأس العمل" />
       <Kpi icon={UserCheck} tone="green" n={todayIn ? present : '—'} label="حاضر اليوم" hint={todayIn ? `من ${scheduled} بالجدول` : notYet} />

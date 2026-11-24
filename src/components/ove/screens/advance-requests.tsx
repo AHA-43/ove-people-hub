@@ -84,7 +84,7 @@ export function AdvanceRequests() {
     <>
       {pending.length ? (
         <Card title={`طلبات سلفة من تطبيق الموظفين · ${pending.length}`} warn className="mb-6">
-          <Table heads={["الموظف", "المبلغ", "السداد", "القسط الشهري", "السبب", "تاريخ الطلب", ""]}>
+          <Table cards="always" heads={["الموظف", "المبلغ", "السداد", "القسط الشهري", "السبب", "تاريخ الطلب", ""]}>
             {pending.map((r) => (
               <tr key={r.id}>
                 <td className="font-semibold">{nameOf(r.emp_id)}</td>

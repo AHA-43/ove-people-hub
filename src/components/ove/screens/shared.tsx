@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, Download, FileSpreadsheet, Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, FileText, Pencil, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Empty, Modal } from '../ui';
 import { exportRows } from '@/lib/hr';
 /** Shared table. On a phone (cards, the default) every row becomes a card: each cell is labelled with its column
  *  heading, and a column with an empty heading (action buttons) becomes a row of large buttons. */
-export function Table({ heads, children, empty, cards = true }: { heads: string[]; children: ReactNode; empty?: boolean; cards?: boolean }) {
+export function Table({ heads, children, empty, cards = true }: { heads: string[]; children: ReactNode; empty?: boolean; cards?: boolean | 'always' }) {
   const ref = useRef<HTMLTableElement>(null);
   useLayoutEffect(() => {
     const t = ref.current;
@@ -26,16 +26,17 @@ export function Table({ heads, children, empty, cards = true }: { heads: string[
     return () => mo.disconnect();
   }, [heads, cards]);
   if (empty) return <Empty>لا توجد سجلات</Empty>;
-  return <div className="overflow-x-auto"><table ref={ref} className={cards ? 'tbl tbl-cards' : 'tbl'}><thead><tr>{heads.map((h, i) => <th key={h + i}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+  return <div className="overflow-x-auto"><table ref={ref} className={cards === 'always' ? 'tbl tbl-cards tbl-cards-always' : cards ? 'tbl tbl-cards' : 'tbl'}><thead><tr>{heads.map((h, i) => <th key={h + i}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
 /** One "Export" button with Excel / CSV inside (keeps toolbars short, especially on a phone). */
-export function Exports({ name, rows }: { name: string; rows: any[][] }) {
+export function Exports({ name, rows, pdf, pdfLabel = 'PDF', pdfBusy }: { name: string; rows: any[][]; pdf?: () => unknown; pdfLabel?: string; pdfBusy?: boolean }) {
   return (
     <DropdownMenu dir="rtl">
       <DropdownMenuTrigger asChild>
-        <Button variant="outline"><Download />تصدير<ChevronDown className="opacity-60" /></Button>
+        <Button variant="outline" disabled={pdfBusy}><Download />{pdfBusy ? 'جاري التجهيز…' : 'تصدير'}<ChevronDown className="opacity-60" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {pdf ? <DropdownMenuItem onSelect={() => { void pdf(); }}><FileText />{pdfLabel}</DropdownMenuItem> : null}
         <DropdownMenuItem onSelect={() => exportRows(name, rows, true)}><FileSpreadsheet />Excel</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => exportRows(name, rows)}><Download />CSV</DropdownMenuItem>
       </DropdownMenuContent>
