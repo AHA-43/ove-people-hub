@@ -63,7 +63,7 @@ export function PermissionRequests() {
 
   return (
     <Card title={`طلبات استئذان من التطبيق · ${rows.length}`} warn className="mb-6">
-      <Table heads={["الموظف", "النوع", "اليوم", "المدة", "السبب", "رأي المدير", ""]}>
+      <Table cards="always" heads={["الموظف", "النوع", "اليوم", "المدة", "السبب", "رأي المدير", ""]}>
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="font-semibold">{nameOf(r.emp_id)}</td>
@@ -208,7 +208,7 @@ export function LetterRequests() {
 
   return (
     <Card title={`طلبات خطابات من التطبيق · ${rows.length}`} warn className="mb-6">
-      <Table heads={["الموظف", "النوع", "موجّه إلى", "اللغة", ""]}>
+      <Table cards="always" heads={["الموظف", "النوع", "موجّه إلى", "اللغة", ""]}>
         {rows.map((l) => (
           <tr key={l.id}>
             <td className="font-semibold">{empOf(l.emp_id)?.name || l.emp_id}</td>
@@ -283,7 +283,7 @@ export function PunchRequests() {
 
   return (
     <Card title={`طلبات بصمة يدوية · ${rows.length}`} warn className="mb-6">
-      <Table heads={["الموظف", "النوع", "اليوم", "الوقت", "السبب", ""]}>
+      <Table cards="always" heads={["الموظف", "النوع", "اليوم", "الوقت", "السبب", ""]}>
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="font-semibold">{nameOf(r.emp_id)}</td>

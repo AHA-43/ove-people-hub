@@ -121,7 +121,7 @@ export function SwapRequests() {
 
   return (
     <Card title={`طلبات تبديل دوام من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
-      <Table heads={["اليوم", "الموظف ودوام", "الزميل ودوام", "ملاحظة", "رأي المدير", ""]}>
+      <Table cards="always" heads={["اليوم", "الموظف ودوام", "الزميل ودوام", "ملاحظة", "رأي المدير", ""]}>
         {rows.map((r) => {
           const a = emp(r.requester_emp);
           const b = emp(r.colleague_emp);

@@ -210,9 +210,7 @@ export function Schedule() {
         </Button>
         <div className="mt-3">
           <Bar>
-            <Button
-              disabled={pdfBusy || !exported.length}
-              onClick={async () => {
+            <Exports name="ove-schedule" rows={exportData} pdf={async () => {
                 setPdfBusy(true);
                 try {
                   const place = br ? `${enBranch(br)} Schedule` : "All Branches Schedule";
@@ -267,12 +265,7 @@ export function Schedule() {
                 } finally {
                   setPdfBusy(false);
                 }
-              }}
-            >
-              <FileText />
-              {pdfBusy ? "جاري التجهيز…" : "PDF"}
-            </Button>
-            <Exports name="ove-schedule" rows={exportData} />
+              }} pdfLabel="PDF" pdfBusy={pdfBusy} />
           </Bar>
         </div>
         {pub && (

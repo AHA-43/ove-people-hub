@@ -102,7 +102,7 @@ export function LeaveRequests() {
 
   return (
     <Card title={`طلبات إجازة من تطبيق الموظفين · ${rows.length}`} warn className="mb-6">
-      <Table heads={["الموظف", "النوع", "من", "إلى", "الأيام", "السبب", "رأي المدير", ""]}>
+      <Table cards="always" heads={["الموظف", "النوع", "من", "إلى", "الأيام", "السبب", "رأي المدير", ""]}>
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="font-semibold">{nameOf(r.emp_id)}</td>

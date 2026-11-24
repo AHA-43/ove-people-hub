@@ -186,7 +186,15 @@ export function Employees() {
           empty={!list.length}
         >
           {list.map((e: any) => (
-            <tr key={e.id}>
+            <tr
+              key={e.id}
+              className="cursor-pointer"
+              onClick={(ev) => {
+                // The whole row / card opens the profile; its own buttons and links keep working.
+                if ((ev.target as HTMLElement).closest("button,a,input,select,label")) return;
+                openProfile(e.id);
+              }}
+            >
               <td>
                 <button type="button" onClick={() => openProfile(e.id)} className="text-start font-semibold text-primary underline-offset-4 hover:underline">{e.name}</button>
                 <span className="text-xs text-muted-foreground">
