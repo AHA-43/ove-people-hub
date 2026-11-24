@@ -96,7 +96,7 @@ export function AppPunch() {
   if (missing) return <><PageTitle>بصمة التطبيق</PageTitle><div className="card-soft text-sm text-muted-foreground">الميزة تحتاج تحديث قاعدة البيانات أولاً.</div></>;
   return (
     <>
-      <PageTitle sub="الموظف يبصم من جواله ببصمة الإصبع أو الوجه، وهو داخل الفرع. البصمة تنضاف لسجل الحضور مثل جهاز البصمة.">بصمة التطبيق</PageTitle>
+      <PageTitle sub="الموظف يبصم من جواله بضغطة وحدة وهو داخل الفرع. كل موظف يربط جواله مرة وحدة بدون بصمة إصبع أو وجه، والنظام يتأكد من الجوال المسجّل ومن موقعه. البصمة تنضاف لسجل الحضور مثل جهاز البصمة.">بصمة التطبيق</PageTitle>
 
       <div className="grid gap-4 md:grid-cols-3">
         {(s.cfg.branches as string[]).map((b) => {
