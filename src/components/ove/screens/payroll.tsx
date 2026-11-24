@@ -426,13 +426,7 @@ export function Payroll() {
         </p>
       ) : null}
       <div className="mt-4">
-        <PenaltiesPanel
-          month={month}
-          suggestions={suggestions}
-          decided={decided}
-          onChange={() => setTick((t) => t + 1)}
-        />
-        <Table heads={heads} empty={!lines.length}>
+        <Table cards={false} heads={heads} empty={!lines.length}>
           {lines.map((l: any) => (
             <tr key={l.e.id}>
               <td className="font-semibold whitespace-nowrap">{l.e.name}</td>
@@ -455,6 +449,17 @@ export function Payroll() {
           </tr>
         </Table>
       </div>
+      <details className="group mt-6 rounded-2xl border border-black/5 bg-card shadow-soft" open={false}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold text-primary">
+          <span className="transition group-open:rotate-90">‹</span>
+          الجزاءات {suggestions.length ? <span className="rounded-full bg-st-orange-soft px-2 text-xs text-st-orange">{suggestions.length} مقترح للمراجعة</span> : null}
+          {decided.filter((p) => p.status === "approved").length ? <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground">{decided.filter((p) => p.status === "approved").length} معتمد</span> : null}
+          <span className="ms-auto text-xs font-normal text-muted-foreground">راجعها قبل اعتماد الرواتب</span>
+        </summary>
+        <div className="px-2 pb-3 md:px-4">
+          <PenaltiesPanel month={month} suggestions={suggestions} decided={decided} onChange={() => setTick((t) => t + 1)} />
+        </div>
+      </details>
       <p className="mt-4 text-xs text-muted-foreground">
         خصم الغياب = (الإجمالي ÷ 30) × أيام الغياب غير المبرر. الجزاءات = المعتمدة فقط. قسط السلفة
         يبدأ من الشهر التالي لاعتمادها. القسائم تصل للموظفين فقط بعد «اعتماد وصرف الرواتب».

@@ -11,6 +11,7 @@ import { Table, Exports, Edit, Submit } from './shared';
 import { PendingBanner } from './pending-banner';
 import { HealthBanner } from './health-banner';
 import { OwnerPush } from './owner-push';
+import { openProfile } from './profile';
 import { AppAdoption } from './accounts';
 import { endOfService, serviceLabel } from '@/lib/eos';
 import { openAssets } from './custody';
@@ -36,24 +37,30 @@ export function Dashboard() {
   const lastDay = lastAttDate(); const todayIn = !!lastDay && lastDay >= TODAY;
   const notYet = lastDay ? `بصمات اليوم ما استوردت بعد · آخر يوم مستورد ${lastDay}` : 'لم تُستورد البصمات بعد';
   return <>
-    <section className="hero-forest relative mb-5 overflow-hidden rounded-[2rem] p-6 shadow-lift md:p-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <section className="hero-forest relative mb-5 overflow-hidden rounded-[2rem] p-5 shadow-lift md:p-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="pointer-events-none absolute -top-24 -end-16 size-72 rounded-full bg-olive/15" />
       <div className="pointer-events-none absolute -bottom-20 start-1/3 size-56 rounded-full bg-white/5" />
       <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
         <div className="flex-1">
           <p className="text-sm text-white/65">{date}{hijri && <span className="text-white/50"> · {hijri}</span>}</p>
-          <h1 className="mt-1 text-3xl font-bold md:text-4xl">{greet} 👋</h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-white/75">لوحة الموارد البشرية لـ OVE Café · {active.length} موظفاً على رأس العمل في {s.cfg.branches.length} فروع.</p>
+          <h1 className="mt-1 text-2xl font-bold md:text-4xl">{greet} 👋</h1>
+          <p className="mt-2 hidden max-w-md text-sm leading-relaxed text-white/75 md:block">لوحة الموارد البشرية لـ OVE Café · {active.length} موظفاً على رأس العمل في {s.cfg.branches.length} فروع.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <HeroLink to="/attendance" icon={Upload}>استيراد البصمات</HeroLink>
             <HeroLink to="/schedule" icon={CalendarDays}>جدول الأسبوع</HeroLink>
             <HeroLink to="/payroll" icon={Wallet}>الرواتب</HeroLink>
           </div>
         </div>
-        <Ring value={present} total={todayIn ? Math.max(scheduled, present) : 0} />
+        <div className="hidden md:block"><Ring value={present} total={todayIn ? Math.max(scheduled, present) : 0} /></div>
+        <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 md:hidden">
+          <span className="text-2xl font-bold tabular-nums">{todayIn ? present : '—'}</span>
+          <span className="text-sm text-white/75">{todayIn ? `حاضر من ${Math.max(scheduled, present)} بالجدول اليوم` : notYet}</span>
+        </div>
       </div>
     </section>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <HealthBanner />
+    <PendingBanner />
+    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi icon={Users} tone="forest" n={active.length} label="على رأس العمل" />
       <Kpi icon={UserCheck} tone="green" n={todayIn ? present : '—'} label="حاضر اليوم" hint={todayIn ? `من ${scheduled} بالجدول` : notYet} />
       <Kpi icon={Clock} tone="gold" n={todayIn ? late : '—'} label="متأخر فوق السماح" />
@@ -65,9 +72,8 @@ export function Dashboard() {
         <span className="text-sm text-muted-foreground">الحضور والتأخير والإجازات والرواتب والوثائق في ملف واحد.</span>
         <span className="ms-auto"><ReportButton month={pm} label="تحميل التقرير" /></span>
       </div>); })() : null}
-    <HealthBanner />
-    <PendingBanner />
     <OwnerPush />
+    <FollowUp hc={hc} iq={iq} contracts={contracts} />
     <AppAdoption />
     {!imported && <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-sage/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground"><Fingerprint className="size-5 text-sage" />لم تُستورد بصمات الشهر الحالي بعد.<Link to="/attendance" className="ms-auto font-semibold text-primary">استيراد الآن ←</Link></div>}
     <h2 className="mb-3 mt-8 text-lg font-bold text-primary">الفروع اليوم</h2>
@@ -86,13 +92,10 @@ export function Dashboard() {
           {imported && <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-l from-primary to-[#5e8b4e] transition-all duration-700" style={{ width: pct + '%' }} /></div>}
         </div>); })}
     </div>
-    <div className="mt-8 grid gap-5 lg:grid-cols-2">
-      <section className="card-soft"><h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><ShieldAlert className="size-5 text-st-orange" />تنبيهات الوثائق <span className="rounded-full bg-st-orange-soft px-2 text-xs text-st-orange">{hc.length + iq.length}</span></h2><Table heads={['الموظف','الوثيقة','الحالة']} empty={!hc.length && !iq.length}>{[...hc.map((e: any) => ({e,type:'الشهادة الصحية',end:e.hcEnd})), ...iq.map((e: any) => ({e,type:'الإقامة',end:e.iqEnd}))].map(({e,type,end}) => <tr key={e.id+type}><td><Link to="/employees" className="font-semibold">{e.name}</Link><div className="text-xs text-muted-foreground">{e.branch}</div></td><td>{type}</td><td><Tag c={dstat(end).c}>{dstat(end).t}</Tag></td></tr>)}</Table></section>
-      <div className="space-y-5">
-        <section className="card-soft"><h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><Clock className="size-5 text-gold" />التأخير · الشهر الحالي</h2><Table heads={['الموظف','أيام التأخير','إجمالي التأخير','فوق السماح']} empty={!ranking.length}>{ranking.map(x => <tr key={x.e.id}><td className="font-medium">{x.e.name}</td><td>{x.lateDays}</td><td>{fmtM(x.late)}</td><td>{fmtM(x.over)}</td></tr>)}</Table></section>
-        <section className="card-soft"><h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><FileText className="size-5 text-sage" />العقود للمتابعة</h2><Table heads={['الموظف','الحالة']} empty={!contracts.length}>{contracts.map((e: any) => <tr key={e.id}><td><Link to="/contracts" className="font-medium">{e.name}</Link></td><td><Tag c={cstat(e).c}>{cstat(e).t}</Tag></td></tr>)}</Table></section>
-      </div>
-    </div>
+    <section className="card-soft mt-8">
+      <h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><Clock className="size-5 text-gold" />الأكثر تأخيراً · الشهر الحالي</h2>
+      <ShortList empty="ما فيه تأخير هذا الشهر 🌿" items={ranking.map((x) => ({ key: x.e.id, emp: x.e.id, title: x.e.name, sub: `${x.lateDays} يوم تأخير`, tag: <span className="text-sm font-semibold tabular-nums text-gold">{fmtM(x.late)}</span> }))} />
+    </section>
   </>;
 }
 
@@ -129,7 +132,7 @@ export function Contracts() {
   const liability = activeEos.reduce((t: number, x: any) => t + (x.r?.full || 0), 0);
   const missingEos = activeEos.filter((x: any) => !x.r || !x.r.wage).length;
   const money = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  return <><PageTitle>العقود</PageTitle><div className="mb-5 grid gap-3 sm:grid-cols-3"><Kpi icon={Landmark} tone="forest" n={money(liability)} label="مخصص نهاية الخدمة (ريال)" hint="لو انتهت كل العقود اليوم · المادة 84" /><Kpi icon={CalendarClock} tone="gold" n={s.emps.filter((e: any) => e.status !== 'inactive' && cstat(e).d <= 60).length} label="عقود تنتهي خلال 60 يوماً" /><Kpi icon={AlertTriangle} tone="red" n={missingEos} label="بدون تاريخ مباشرة أو راتب" hint="مطلوبة لحساب نهاية الخدمة" /></div><Bar><Inp className="max-w-sm" placeholder="بحث بالاسم" value={q} onChange={e => setQ(e.target.value)} /><Exports name="ove-contracts" rows={[[ 'الموظف','نوع العقد','بداية','نهاية','الحالة','مدة الخدمة (يوم)','نهاية الخدمة','عند الاستقالة' ],...list.map((e: any) => { const r = eosOf(e); return [e.name,e.ctype,e.start,e.end,cstat(e).t,r?.days ?? '',r?.full ?? '',r?.resignation ?? ''] })]} /></Bar><div className="mt-4"><Table heads={['الموظف','النوع','البداية','النهاية','الحالة','مدة الخدمة','نهاية الخدمة','']} empty={!list.length}>{list.map((e: any) => { const r = eosOf(e); return <tr key={e.id}><td className="font-medium">{e.name}{held[e.id] ? <Link to="/custody" className="ms-2 align-middle"><Tag c="t-y">{held[e.id]} عُهد</Tag></Link> : null}</td><td>{e.ctype || '—'}</td><td>{e.start || '—'}</td><td>{e.end || '—'}</td><td><Tag c={cstat(e).c}>{cstat(e).t}</Tag></td><td className="whitespace-nowrap">{r ? serviceLabel(r.days) : <span className="text-xs text-muted-foreground">لا يوجد تاريخ مباشرة</span>}</td><td className="whitespace-nowrap">{r && r.wage ? <><div className="font-semibold text-primary">{money(r.full)} ريال</div><div className="text-[11px] text-muted-foreground">عند الاستقالة: {money(r.resignation)}</div></> : <span className="text-xs text-muted-foreground">{r ? 'الراتب غير مسجّل' : '—'}</span>}</td><td><Edit onClick={() => setDraft({id:e.id,start:e.start || '',end:e.end || '',verify:!!e.verify})} /></td></tr> })}</Table><p className="mt-3 text-xs text-muted-foreground">نهاية الخدمة حسب نظام العمل: نصف راتب شهر عن كل سنة من أول 5 سنوات، وراتب شهر كامل عن كل سنة بعدها، وكسور السنة بنسبتها، على آخر أجر (الأساسي + البدلات). عند الاستقالة: لا شيء قبل سنتين، الثلث من 2 إلى 5، الثلثان من 5 إلى 10، كاملة بعد 10. أيام الإجازة بدون راتب لا تُحسب من الخدمة. وسم «عُهد» يعني أن الموظف ما زال يحمل أغراضاً للشركة يجب استرجاعها قبل المخالصة.</p></div><ESign /><h2 className="font-semibold text-primary mt-8 mb-3">سجل التجديدات</h2><Table heads={['الموظف','التاريخ','النهاية السابقة','النهاية الجديدة']} empty={!s.clog.length}>{s.clog.slice().reverse().map((l: any,i: number) => <tr key={i}><td>{s.emps.find((e: any) => e.id === l.emp)?.name || 'موظف محذوف'}</td><td>{l.date}</td><td>{l.from || '—'}</td><td>{l.to}</td></tr>)}</Table><Modal title="تحديث العقد" open={!!draft} onClose={() => setDraft(null)}>{draft && <form className="space-y-4" onSubmit={async ev => { ev.preventDefault(); if (draft.end && draft.start && draft.end < draft.start) return; setBusy(true); const ok = await change('تحديث عقد',s.emps.find((e: any) => e.id === draft.id)?.name || '',() => { const e = s.emps.find((e: any) => e.id === draft.id); if (!e) return; if (e.end !== draft.end) s.clog.push({id:uid(),emp:e.id,date:TODAY,from:e.end,to:draft.end}); Object.assign(e,draft); }); setBusy(false); if (ok) setDraft(null); }}><F label="بداية العقد"><Inp type="date" value={draft.start} onChange={e => setDraft({...draft,start:e.target.value})} /></F><F label="نهاية العقد"><Inp type="date" min={draft.start} value={draft.end} onChange={e => setDraft({...draft,end:e.target.value})} /></F><F label="يحتاج تحقق"><input type="checkbox" checked={draft.verify} onChange={e => setDraft({...draft,verify:e.target.checked})} /></F><Submit busy={busy} /></form>}</Modal></>;
+  return <><PageTitle>العقود</PageTitle><div className="mb-5 grid gap-3 sm:grid-cols-3"><Kpi icon={Landmark} tone="forest" n={money(liability)} label="مخصص نهاية الخدمة (ريال)" hint="لو انتهت كل العقود اليوم · المادة 84" /><Kpi icon={CalendarClock} tone="gold" n={s.emps.filter((e: any) => e.status !== 'inactive' && cstat(e).d <= 60).length} label="عقود تنتهي خلال 60 يوماً" /><Kpi icon={AlertTriangle} tone="red" n={missingEos} label="بدون تاريخ مباشرة أو راتب" hint="مطلوبة لحساب نهاية الخدمة" /></div><Bar><Inp className="max-w-sm" placeholder="بحث بالاسم" value={q} onChange={e => setQ(e.target.value)} /><Exports name="ove-contracts" rows={[[ 'الموظف','نوع العقد','بداية','نهاية','الحالة','مدة الخدمة (يوم)','نهاية الخدمة','عند الاستقالة' ],...list.map((e: any) => { const r = eosOf(e); return [e.name,e.ctype,e.start,e.end,cstat(e).t,r?.days ?? '',r?.full ?? '',r?.resignation ?? ''] })]} /></Bar><div className="mt-4"><Table cards={false} heads={['الموظف','النوع','البداية','النهاية','الحالة','مدة الخدمة','نهاية الخدمة','']} empty={!list.length}>{list.map((e: any) => { const r = eosOf(e); return <tr key={e.id}><td className="font-medium">{e.name}{held[e.id] ? <Link to="/custody" className="ms-2 align-middle"><Tag c="t-y">{held[e.id]} عُهد</Tag></Link> : null}</td><td>{e.ctype || '—'}</td><td>{e.start || '—'}</td><td>{e.end || '—'}</td><td><Tag c={cstat(e).c}>{cstat(e).t}</Tag></td><td className="whitespace-nowrap">{r ? serviceLabel(r.days) : <span className="text-xs text-muted-foreground">لا يوجد تاريخ مباشرة</span>}</td><td className="whitespace-nowrap">{r && r.wage ? <><div className="font-semibold text-primary">{money(r.full)} ريال</div><div className="text-[11px] text-muted-foreground">عند الاستقالة: {money(r.resignation)}</div></> : <span className="text-xs text-muted-foreground">{r ? 'الراتب غير مسجّل' : '—'}</span>}</td><td><Edit onClick={() => setDraft({id:e.id,start:e.start || '',end:e.end || '',verify:!!e.verify})} /></td></tr> })}</Table><p className="mt-3 text-xs text-muted-foreground">نهاية الخدمة حسب نظام العمل: نصف راتب شهر عن كل سنة من أول 5 سنوات، وراتب شهر كامل عن كل سنة بعدها، وكسور السنة بنسبتها، على آخر أجر (الأساسي + البدلات). عند الاستقالة: لا شيء قبل سنتين، الثلث من 2 إلى 5، الثلثان من 5 إلى 10، كاملة بعد 10. أيام الإجازة بدون راتب لا تُحسب من الخدمة. وسم «عُهد» يعني أن الموظف ما زال يحمل أغراضاً للشركة يجب استرجاعها قبل المخالصة.</p></div><ESign /><h2 className="font-semibold text-primary mt-8 mb-3">سجل التجديدات</h2><Table heads={['الموظف','التاريخ','النهاية السابقة','النهاية الجديدة']} empty={!s.clog.length}>{s.clog.slice().reverse().map((l: any,i: number) => <tr key={i}><td>{s.emps.find((e: any) => e.id === l.emp)?.name || 'موظف محذوف'}</td><td>{l.date}</td><td>{l.from || '—'}</td><td>{l.to}</td></tr>)}</Table><Modal title="تحديث العقد" open={!!draft} onClose={() => setDraft(null)}>{draft && <form className="space-y-4" onSubmit={async ev => { ev.preventDefault(); if (draft.end && draft.start && draft.end < draft.start) return; setBusy(true); const ok = await change('تحديث عقد',s.emps.find((e: any) => e.id === draft.id)?.name || '',() => { const e = s.emps.find((e: any) => e.id === draft.id); if (!e) return; if (e.end !== draft.end) s.clog.push({id:uid(),emp:e.id,date:TODAY,from:e.end,to:draft.end}); Object.assign(e,draft); }); setBusy(false); if (ok) setDraft(null); }}><F label="بداية العقد"><Inp type="date" value={draft.start} onChange={e => setDraft({...draft,start:e.target.value})} /></F><F label="نهاية العقد"><Inp type="date" min={draft.start} value={draft.end} onChange={e => setDraft({...draft,end:e.target.value})} /></F><F label="يحتاج تحقق"><input type="checkbox" checked={draft.verify} onChange={e => setDraft({...draft,verify:e.target.checked})} /></F><Submit busy={busy} /></form>}</Modal></>;
 }
 export function Organization() {
   const s = useStore();
@@ -200,4 +203,60 @@ export function Audit() {
   const s = useStore(); const [q,setQ] = useState(''); const [limit,setLimit] = useState(100);
   const list = s.log.slice().reverse().filter((l: any) => (l.a+' '+l.d+' '+(l.u || '')).includes(q));
   return <><PageTitle>سجل التتبع</PageTitle><Bar><Inp className="max-w-sm" placeholder="بحث في السجل" value={q} onChange={e => setQ(e.target.value)} /><Exports name="ove-audit" rows={[[ 'الوقت','الإجراء','التفاصيل','المستخدم' ],...list.map((l: any) => [l.t,l.a,l.d,l.u])]} /></Bar><div className="mt-4"><Table heads={['الوقت','الإجراء','التفاصيل','بواسطة']} empty={!list.length}>{list.slice(0,limit).map((l: any,i: number) => <tr key={i}><td className="whitespace-nowrap">{new Date(l.t).toLocaleString('ar-SA',{calendar:'gregory',hour12:true})}</td><td>{l.a}</td><td>{l.d}</td><td>{l.u || 'المالك'}</td></tr>)}</Table></div>{list.length > limit && <Button className="mt-4" variant="outline" onClick={() => setLimit(limit+100)}>عرض المزيد</Button>}</>;
+}
+
+type Item = { key: string; title: ReactNode; sub?: ReactNode; tag?: ReactNode; to?: '/employees' | '/contracts'; emp?: string };
+/** A short list: first 5 rows, then "show all". Rows stay one line on a phone. */
+function ShortList({ items, empty, first = 5 }: { items: Item[]; empty: string; first?: number }) {
+  const [all, setAll] = useState(false);
+  if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  const list = all ? items : items.slice(0, first);
+  return (
+    <>
+      <ul className="divide-y divide-black/5">
+        {list.map((x) => (
+          <li key={x.key} className="flex items-center gap-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              {x.emp ? <button type="button" onClick={() => openProfile(x.emp!)} className="block max-w-full truncate text-start font-semibold hover:text-primary">{x.title}</button> : x.to ? <Link to={x.to} className="block truncate font-semibold hover:text-primary">{x.title}</Link> : <div className="truncate font-semibold">{x.title}</div>}
+              {x.sub ? <div className="truncate text-xs text-muted-foreground">{x.sub}</div> : null}
+            </div>
+            <div className="shrink-0">{x.tag}</div>
+          </li>
+        ))}
+      </ul>
+      {items.length > first ? (
+        <button onClick={() => setAll(!all)} className="mt-2 w-full rounded-xl py-2 text-sm font-semibold text-primary hover:bg-accent">
+          {all ? 'عرض أقل' : `عرض الكل (${items.length})`}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+/** What needs follow-up: documents expired or ending within 30 days, contracts ending within 30 days or to check. */
+function FollowUp({ hc, iq, contracts }: { hc: any[]; iq: any[]; contracts: any[] }) {
+  const soon = (end: string) => !end || diffDays(end, TODAY) <= 30;
+  const docs = [
+    ...hc.filter((e) => soon(e.hcEnd)).map((e) => ({ e, type: 'الشهادة الصحية', end: e.hcEnd })),
+    ...iq.filter((e) => soon(e.iqEnd)).map((e) => ({ e, type: 'الإقامة', end: e.iqEnd })),
+  ].sort((a, b) => (a.end || '') < (b.end || '') ? -1 : 1);
+  const later = hc.length + iq.length - docs.length;
+  const cons = contracts.filter((e) => e.verify || cstat(e).d <= 30).sort((a, b) => cstat(a).d - cstat(b).d);
+  if (!docs.length && !cons.length) return null;
+  return (
+    <section className="card-soft mt-4">
+      <h2 className="mb-1 flex items-center gap-2 font-bold text-primary"><ShieldAlert className="size-5 text-st-orange" />يحتاج متابعة</h2>
+      <p className="mb-3 text-xs text-muted-foreground">المنتهي أو اللي ينتهي خلال 30 يوم{later > 0 ? ` · و${later} تنتهي لاحقاً (تظهر في صفحة الموظفين)` : ''}.</p>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <div className="mb-1 text-sm font-semibold">الوثائق <span className="text-muted-foreground">({docs.length})</span></div>
+          <ShortList empty="ما فيه وثائق عاجلة." items={docs.map(({ e, type, end }) => ({ key: e.id + type, emp: e.id, title: e.name, sub: `${type} · ${e.branch || ''}`, to: '/employees' as const, tag: <Tag c={dstat(end).c}>{dstat(end).t}</Tag> }))} />
+        </div>
+        <div>
+          <div className="mb-1 text-sm font-semibold">العقود <span className="text-muted-foreground">({cons.length})</span></div>
+          <ShortList empty="ما فيه عقود عاجلة." items={cons.map((e) => ({ key: e.id, emp: e.id, title: e.name, sub: e.branch || e.cat || '', to: '/contracts' as const, tag: <Tag c={cstat(e).c}>{cstat(e).t}</Tag> }))} />
+        </div>
+      </div>
+    </section>
+  );
 }

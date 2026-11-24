@@ -48,15 +48,32 @@ export function PendingBanner() {
     .join("، ");
   return (
     <Link
-      to="/leave"
+      to="/inbox"
       className="group mt-4 flex items-center gap-3 rounded-2xl border border-gold/30 bg-sand/70 px-4 py-3 text-[#6b4a12] shadow-soft transition hover:shadow-lift"
     >
       <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold text-white">
         <Bell className="h-5 w-5" />
         <span className="absolute -top-1 -end-1 size-3 animate-ping rounded-full bg-gold/70" />
       </span>
-      <span className="font-semibold">بانتظار قرارك: {parts}</span>
-      <span className="ms-auto inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-medium transition group-hover:bg-white">افتح الطلبات ←</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">{n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch} طلب بانتظار قرارك</span>
+        <span className="block truncate text-xs font-medium opacity-80">{parts}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-medium transition group-hover:bg-white">افتح ←</span>
+    </Link>
+  );
+}
+
+/** On the leave page: a short pointer to the inbox when something is waiting. */
+export function InboxLink() {
+  const n = usePending();
+  const total = n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch;
+  if (!total) return null;
+  return (
+    <Link to="/inbox" className="mb-5 flex items-center gap-2 rounded-2xl border border-gold/30 bg-sand/70 px-4 py-3 text-sm font-semibold text-[#6b4a12] shadow-soft">
+      <Bell className="size-4" />
+      {total} طلب بانتظار قرارك
+      <span className="ms-auto">افتح الطلبات ←</span>
     </Link>
   );
 }

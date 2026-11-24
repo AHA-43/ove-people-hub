@@ -156,3 +156,73 @@
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
 @utility shadow-lift { box-shadow: var(--shadow-lift); }
 @utility shadow-glow { box-shadow: var(--shadow-glow); }
+
+/* Phone: shared tables turn into cards. Each cell shows its column name (set by <Table>), the first cell is the card
+   title, and a column without a heading (the action buttons) becomes a full-width row of large buttons. */
+@media (max-width: 767px) {
+  table.tbl-cards, table.tbl-cards tbody { display: block; }
+  table.tbl-cards thead { display: none; }
+  table.tbl-cards tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: 1.1rem;
+    border: 1px solid color-mix(in oklab, var(--color-border) 80%, transparent);
+    background: var(--color-card);
+    box-shadow: var(--shadow-soft);
+  }
+  table.tbl-cards tbody tr:hover { background: var(--color-card); }
+  table.tbl-cards td {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    min-width: 0 !important;
+    padding: 0.28rem 0;
+    border: 0 !important;
+    max-width: none !important;
+    text-align: end;
+    white-space: normal;
+  }
+  table.tbl-cards td::before {
+    content: attr(data-label);
+    grid-row: 1 / span 6;
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+  table.tbl-cards td > * { grid-column: 2; justify-self: end; text-align: end; max-width: 100%; }
+  table.tbl-cards td:first-child { display: block; padding-bottom: 0.45rem; font-size: 1rem; }
+  table.tbl-cards td:first-child::before, table.tbl-cards td[data-label=""]::before { content: none; }
+  table.tbl-cards td:first-child > * { text-align: start; }
+  table.tbl-cards td[data-label=""]:not(:first-child) {
+    display: block;
+    margin-top: 0.5rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed color-mix(in oklab, var(--color-border) 90%, transparent) !important;
+  }
+  table.tbl-cards td[data-label=""]:not(:first-child) > div,
+  table.tbl-cards td[data-label=""]:not(:first-child) > .flex { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+  table.tbl-cards td[data-label=""]:not(:first-child) button { flex: 1 1 auto; min-height: 2.6rem; font-size: 0.95rem; }
+  table.tbl-cards td[data-label=""]:not(:first-child) button[data-size="icon"],
+  table.tbl-cards td[data-label=""]:not(:first-child) button.size-9 { flex: 0 0 auto; }
+  table.tbl-cards td[colspan] { display: none; }
+  table.tbl-cards td[colspan]:last-child, table.tbl-cards tr:last-child td[colspan] { display: none; }
+}
+
+/* Phone: wide data grids (schedule, attendance, payroll, balances, contracts) stay tables you swipe sideways;
+   the first column (the name) stays pinned so you always know whose row it is. */
+@media (max-width: 767px) {
+  table.tbl:not(.tbl-cards) { font-size: 0.82rem; }
+  table.tbl:not(.tbl-cards) td, table.tbl:not(.tbl-cards) th { padding: 0.55rem 0.6rem; white-space: nowrap; }
+  table.tbl:not(.tbl-cards) td:first-child, table.tbl:not(.tbl-cards) th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--color-card);
+    box-shadow: inset -1px 0 0 color-mix(in oklab, var(--color-border) 80%, transparent);
+    max-width: 8.5rem;
+    white-space: normal;
+  }
+  table.tbl:not(.tbl-cards) th:first-child { background: var(--color-muted); }
+}

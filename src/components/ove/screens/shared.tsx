@@ -1,13 +1,46 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, FileSpreadsheet, Pencil, Trash2 } from 'lucide-react';
-import { Bar, Empty, Modal } from '../ui';
+import { ChevronDown, Download, FileSpreadsheet, Pencil, Trash2 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Empty, Modal } from '../ui';
 import { exportRows } from '@/lib/hr';
-export function Table({ heads, children, empty }: { heads: string[]; children: ReactNode; empty?: boolean }) {
-  return empty ? <Empty>لا توجد سجلات</Empty> : <div className="overflow-x-auto"><table className="tbl"><thead><tr>{heads.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+/** Shared table. On a phone (cards, the default) every row becomes a card: each cell is labelled with its column
+ *  heading, and a column with an empty heading (action buttons) becomes a row of large buttons. */
+export function Table({ heads, children, empty, cards = true }: { heads: string[]; children: ReactNode; empty?: boolean; cards?: boolean }) {
+  const ref = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const t = ref.current;
+    if (!t || !cards) return;
+    const label = () => t.querySelectorAll('tbody > tr').forEach((tr) => {
+      let i = 0;
+      for (const td of Array.from(tr.children) as HTMLElement[]) {
+        const span = +(td.getAttribute('colspan') || 1);
+        const h = heads[i] ?? '';
+        if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h);
+        i += span;
+      }
+    });
+    label();
+    const mo = new MutationObserver(label);
+    mo.observe(t, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [heads, cards]);
+  if (empty) return <Empty>لا توجد سجلات</Empty>;
+  return <div className="overflow-x-auto"><table ref={ref} className={cards ? 'tbl tbl-cards' : 'tbl'}><thead><tr>{heads.map((h, i) => <th key={h + i}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
+/** One "Export" button with Excel / CSV inside (keeps toolbars short, especially on a phone). */
 export function Exports({ name, rows }: { name: string; rows: any[][] }) {
-  return <Bar><Button variant="outline" onClick={() => exportRows(name, rows)}><Download />CSV</Button><Button variant="outline" onClick={() => exportRows(name, rows, true)}><FileSpreadsheet />Excel</Button></Bar>;
+  return (
+    <DropdownMenu dir="rtl">
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline"><Download />تصدير<ChevronDown className="opacity-60" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => exportRows(name, rows, true)}><FileSpreadsheet />Excel</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => exportRows(name, rows)}><Download />CSV</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 export function Edit({ onClick }: { onClick: () => void }) { return <Button size="icon" variant="ghost" title="تعديل" aria-label="تعديل" onClick={onClick}><Pencil /></Button>; }
 export function Remove({ onRemove }: { onRemove: () => Promise<unknown> }) {

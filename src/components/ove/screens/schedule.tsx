@@ -284,6 +284,7 @@ export function Schedule() {
       </Bar>
       <div className="mt-5">
         <Table
+          cards={false}
           heads={["الموظف", ...days.map((d) => `${DAYS[dd(d).getDay()]} ${d.slice(5)}`)]}
           empty={!employees.length}
         >
