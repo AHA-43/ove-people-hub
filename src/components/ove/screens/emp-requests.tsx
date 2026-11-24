@@ -311,3 +311,64 @@ export function PunchRequests() {
     </Card>
   );
 }
+
+type OtherReq = { id: string; emp_id: string; title: string; details: string; created_at: string };
+
+/** "Other" requests from the app (anything without a form of its own). Approve or reject, with a note the employee sees. */
+export function OtherRequests() {
+  const s = useStore();
+  const [rows, setRows] = useState<OtherReq[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const load = useCallback(async () => {
+    const { data, error } = await t("other_requests").select("id,emp_id,title,details,created_at").eq("status", "pending").order("created_at", { ascending: true });
+    setRows(error ? [] : data || []);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  if (!rows || !rows.length) return null;
+  const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
+
+  async function decide(r: OtherReq, approve: boolean) {
+    const note = window.prompt(approve ? "ملاحظة للموظف (اختياري)" : "سبب الرفض أو ردك على الموظف (اختياري)") ?? null;
+    if (note === null) return; // cancelled
+    setBusy(r.id);
+    try {
+      const { error } = await (supabase.rpc as any)("hr_decide_other_request", { p_id: r.id, p_ok: approve, p_note: note.slice(0, 300) });
+      if (error) throw error;
+      toast.success(approve ? "تمت الموافقة، ووصل الموظف إشعار." : "تم الرد، ووصل الموظف إشعار.");
+      await load();
+    } catch {
+      toast.error("تعذّر حفظ القرار");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <Card title={`طلبات أخرى · ${rows.length}`} warn className="mb-6">
+      <Table cards="always" heads={["الموظف", "الطلب", "التفاصيل", "التاريخ", ""]}>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td className="font-semibold">{nameOf(r.emp_id)}</td>
+            <td className="font-medium">{r.title}</td>
+            <td className="whitespace-normal text-sm">{r.details || "—"}</td>
+            <td className="whitespace-nowrap">{String(r.created_at).slice(0, 10)}</td>
+            <td>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, true)}>
+                  <Check />
+                  موافقة
+                </Button>
+                <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => decide(r, false)}>
+                  <X />
+                  رفض
+                </Button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </Card>
+  );
+}
