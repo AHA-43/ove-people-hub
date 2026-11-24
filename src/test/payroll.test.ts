@@ -41,3 +41,14 @@ describe("GOSI (social insurance)", () => {
     expect(payrollLine({ nat: "سعودي", salary: 6000, otherAllow: 3000, gosi: false }, 0, 0).net).toBe(9000);
   });
 });
+
+import { parseLatLng } from "@/components/ove/screens/app-punch";
+describe("Branch location from a Google Maps link", () => {
+  it("reads common link and text formats", () => {
+    expect(parseLatLng("https://www.google.com/maps/@25.38331,49.58662,17z")).toEqual([25.38331, 49.58662]);
+    expect(parseLatLng("https://maps.google.com/?q=25.38331,49.58662")).toEqual([25.38331, 49.58662]);
+    expect(parseLatLng("https://www.google.com/maps/place/OVE/data=!3d25.3833!4d49.5866")).toEqual([25.3833, 49.5866]);
+    expect(parseLatLng("25.3833, 49.5866")).toEqual([25.3833, 49.5866]);
+    expect(parseLatLng("https://maps.app.goo.gl/abc")).toBeNull();
+  });
+});
