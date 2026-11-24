@@ -8,6 +8,7 @@ import { usePending } from "@/components/ove/screens/pending-banner";
 import { ProfileHost, SearchButton, SearchPalette } from "@/components/ove/screens/profile";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { initReadOnly } from "@/lib/readonly";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -47,6 +48,8 @@ function Shell() {
   const loc = useLocation();
   const pending = usePending();
   const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter + pending.punch + pending.other;
+  const [readOnly, setRo] = useState(false);
+  useEffect(() => { void initReadOnly().then(setRo); }, []);
   useEffect(() => { if (!loaded) loadAll().catch((e) => setErr(e?.message || "تعذّر تحميل البيانات")); }, []);
 
   async function signOut() {
@@ -61,6 +64,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen pb-28 md:pb-10 md:ps-64">
+      {readOnly && <div className="bg-gold/15 px-4 py-1.5 text-center text-xs font-medium text-foreground">وضع المشاهدة — يمكنك الاطلاع على كل شيء بدون تعديل</div>}
       {/* Desktop sidebar (start side = right in RTL) */}
       <aside className="hero-forest fixed inset-y-0 start-0 z-40 hidden w-64 flex-col p-4 md:flex">
         <Link to="/dashboard" className="mb-8 mt-2 flex items-center gap-3 px-2">
