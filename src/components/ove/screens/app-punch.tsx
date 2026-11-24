@@ -1,0 +1,175 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- untyped tables from the employee-app SQL (024) */
+import { useCallback, useEffect, useState } from "react";
+import { Crosshair, Fingerprint, MapPin, Smartphone, Trash2, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useStore } from "@/lib/store";
+import { Inp, PageTitle, Tag } from "../ui";
+import { cn } from "@/lib/utils";
+
+type Geo = { branch: string; lat: number | null; lng: number | null; radius_m: number; app_punch: boolean };
+type Key = { emp_id: string; device: string; created_at: string };
+type AppPunch = { id: string; emp_id: string; at: string; local_ts: string; distance: number | null; accuracy: number | null; ok: boolean; reason: string; cancelled: boolean };
+const T = (t: string) => (supabase.from as any)(t);
+const REASON: Record<string, string> = { OUTSIDE: "خارج الفرع", LOW_ACCURACY: "إشارة موقع ضعيفة" };
+
+/** Extracts coordinates from a pasted Google Maps link or "lat, lng" text. */
+export function parseLatLng(s: string): [number, number] | null {
+  const t = decodeURIComponent(s || "");
+  const pats = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/];
+  for (const p of pats) {
+    const m = t.match(p);
+    if (m) {
+      const lat = +m[1]!, lng = +m[2]!;
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return [lat, lng];
+    }
+  }
+  return null;
+}
+
+export function AppPunch() {
+  const s = useStore();
+  const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
+  const [geo, setGeo] = useState<Record<string, Geo>>({});
+  const [keys, setKeys] = useState<Key[]>([]);
+  const [log, setLog] = useState<AppPunch[]>([]);
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [missing, setMissing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [g, k, l] = await Promise.all([
+      T("branch_geo").select("branch,lat,lng,radius_m,app_punch"),
+      T("punch_keys").select("emp_id,device,created_at"),
+      T("app_punches").select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled").order("at", { ascending: false }).limit(150),
+    ]);
+    if (g.error) return setMissing(true);
+    setGeo(Object.fromEntries((g.data || []).map((x: Geo) => [x.branch, x])));
+    setKeys(k.data || []);
+    setLog(l.data || []);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const cur = (b: string): Geo => geo[b] || { branch: b, lat: null, lng: null, radius_m: 100, app_punch: false };
+  async function save(b: string, patch: Partial<Geo>) {
+    const row = { ...cur(b), ...patch, updated_at: new Date().toISOString() };
+    if (row.app_punch && (row.lat == null || row.lng == null)) return void toast.error("حدّد موقع الفرع أولاً");
+    setGeo((g) => ({ ...g, [b]: row }));
+    const { error } = await T("branch_geo").upsert(row, { onConflict: "owner_id,branch" });
+    if (error) {
+      toast.error("تعذّر الحفظ");
+      load();
+    } else toast.success("تم الحفظ");
+  }
+  function fromLink(b: string) {
+    const p = parseLatLng(links[b] || "");
+    if (!p) return void toast.error("ما قدرت أقرأ الموقع من الرابط. انسخ الرابط من خرائط قوقل بعد ما تضغط مطوّلاً على مكان الفرع.");
+    save(b, { lat: p[0], lng: p[1] });
+  }
+  function here(b: string) {
+    if (!navigator.geolocation) return void toast.error("المتصفح ما يدعم الموقع");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (pos.coords.accuracy > 80) toast.warning(`دقة الموقع ${Math.round(pos.coords.accuracy)} متر. الأفضل تحفظه وأنت داخل الفرع.`);
+        save(b, { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) });
+      },
+      () => toast.error("ما قدرت أحدد موقعك. اسمح للمتصفح بالموقع."),
+      { enableHighAccuracy: true, timeout: 20000 },
+    );
+  }
+  async function resetPhone(k: Key) {
+    if (!window.confirm(`إلغاء ربط جوال ${nameOf(k.emp_id)}؟ يقدر بعدها يربط جواله الجديد من التطبيق.`)) return;
+    const { error } = await T("punch_keys").delete().eq("emp_id", k.emp_id);
+    if (error) toast.error("تعذّر الإلغاء");
+    load();
+  }
+  async function cancel(p: AppPunch) {
+    if (!window.confirm(`إلغاء بصمة ${nameOf(p.emp_id)} الساعة ${p.local_ts.slice(11)}؟ تنحذف من سجل الحضور.`)) return;
+    const { error } = await (supabase.rpc as any)("hr_cancel_app_punch", { p_id: p.id });
+    if (error) toast.error("تعذّر الإلغاء");
+    load();
+  }
+
+  if (missing) return <><PageTitle>بصمة التطبيق</PageTitle><div className="card-soft text-sm text-muted-foreground">الميزة تحتاج تحديث قاعدة البيانات أولاً.</div></>;
+  return (
+    <>
+      <PageTitle sub="الموظف يبصم من جواله ببصمة الإصبع أو الوجه، وهو داخل الفرع. البصمة تنضاف لسجل الحضور مثل جهاز البصمة.">بصمة التطبيق</PageTitle>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {(s.cfg.branches as string[]).map((b) => {
+          const g = cur(b);
+          const set = g.lat != null && g.lng != null;
+          return (
+            <section key={b} className={cn("card-soft space-y-3", g.app_punch && "ring-2 ring-olive")}>
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-bold text-primary"><MapPin className="size-5" />{b}</h2>
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={g.app_punch} onChange={(e) => save(b, { app_punch: e.target.checked })} />
+                  {g.app_punch ? <Tag c="t-g">مفعّلة</Tag> : <Tag>متوقفة</Tag>}
+                </label>
+              </div>
+              {set ? (
+                <a className="block text-xs text-primary underline" dir="ltr" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${g.lat},${g.lng}`}>
+                  {g.lat?.toFixed(5)}, {g.lng?.toFixed(5)} · فتح في الخريطة
+                </a>
+              ) : (
+                <p className="text-xs text-st-orange">الموقع غير محدد</p>
+              )}
+              <div className="flex gap-2">
+                <Inp aria-label={`رابط موقع ${b}`} placeholder="الصق رابط خرائط قوقل" value={links[b] || ""} onChange={(e) => setLinks({ ...links, [b]: e.target.value })} />
+                <Button size="sm" variant="outline" onClick={() => fromLink(b)}>حفظ</Button>
+              </div>
+              <Button size="sm" variant="outline" className="w-full" onClick={() => here(b)}>
+                <Crosshair />
+                أنا في الفرع الحين: استخدم موقعي
+              </Button>
+              <label className="flex items-center gap-2 text-sm">
+                المسافة المسموحة
+                <Inp aria-label="المسافة بالمتر" type="number" min={20} max={2000} className="w-24" defaultValue={g.radius_m} key={b + g.radius_m}
+                  onBlur={(e) => { const v = Math.max(20, Math.min(2000, +e.target.value || 100)); if (v !== g.radius_m) save(b, { radius_m: v }); }} />
+                متر
+              </label>
+            </section>
+          );
+        })}
+      </div>
+
+      <section className="card-soft mt-6">
+        <h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><Smartphone className="size-5" />الجوالات المربوطة ({keys.length})</h2>
+        {!keys.length ? <p className="text-sm text-muted-foreground">ما ربط أحد جواله بعد.</p> : (
+          <ul className="divide-y divide-black/5 text-sm">
+            {keys.map((k) => (
+              <li key={k.emp_id} className="flex items-center gap-3 py-2">
+                <span className="font-medium">{nameOf(k.emp_id)}</span>
+                <span className="truncate text-xs text-muted-foreground" dir="ltr">{(k.device.match(/iPhone|Android[^;)]*|Mobile/)?.[0]) || "جوال"} · {k.created_at.slice(0, 10)}</span>
+                <Button size="sm" variant="ghost" className="ms-auto" onClick={() => resetPhone(k)}><Trash2 />إلغاء الربط</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card-soft mt-6">
+        <h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><Fingerprint className="size-5" />آخر بصمات التطبيق</h2>
+        {!log.length ? <p className="text-sm text-muted-foreground">لا توجد بصمات من التطبيق بعد.</p> : (
+          <table className="w-full text-sm">
+            <thead><tr className="text-muted-foreground"><th className="py-2 text-start">الموظف</th><th>الوقت</th><th>المسافة</th><th>الحالة</th><th /></tr></thead>
+            <tbody>
+              {log.map((p) => (
+                <tr key={p.id} className={cn("border-t border-black/5", p.cancelled && "opacity-50")}>
+                  <td className="py-2 font-medium">{nameOf(p.emp_id)}</td>
+                  <td className="text-center" dir="ltr">{p.local_ts.replace("T", " ")}</td>
+                  <td className="text-center">{p.distance != null ? `${Math.round(p.distance)} م` : "—"}{p.accuracy ? <span className="text-xs text-muted-foreground"> ±{Math.round(p.accuracy)}</span> : null}</td>
+                  <td className="text-center">{p.cancelled ? <Tag>ملغاة</Tag> : p.ok ? <Tag c="t-g">مقبولة</Tag> : <Tag c="t-r">مرفوضة: {REASON[p.reason] || p.reason}</Tag>}</td>
+                  <td className="text-end">{p.ok && !p.cancelled ? <Button size="sm" variant="ghost" onClick={() => cancel(p)}><Undo2 />إلغاء</Button> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  );
+}
