@@ -14,12 +14,12 @@ const count = async (t: string) => {
 
 /** Pending employee-app requests, refreshed every minute. */
 export function usePending() {
-  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0, docs: 0, perm: 0, letter: 0, punch: 0 });
+  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0, docs: 0, perm: 0, letter: 0, punch: 0, other: 0 });
   useEffect(() => {
     let alive = true;
     const load = () =>
-      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests"), count("emp_documents"), count("permission_requests"), count("letter_requests"), count("punch_requests")])
-        .then(([leave, swap, adv, docs, perm, letter, punch]) => alive && setN({ leave, swap, adv, docs, perm, letter, punch }))
+      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests"), count("emp_documents"), count("permission_requests"), count("letter_requests"), count("punch_requests"), count("other_requests")])
+        .then(([leave, swap, adv, docs, perm, letter, punch, other]) => alive && setN({ leave, swap, adv, docs, perm, letter, punch, other }))
         .catch(() => {});
     load();
     const t = setInterval(load, 60_000);
@@ -34,7 +34,7 @@ export function usePending() {
 /** Shows how many employee-app requests are waiting for a decision. Hidden when there are none. */
 export function PendingBanner() {
   const n = usePending();
-  if (!n.leave && !n.swap && !n.adv && !n.docs && !n.perm && !n.letter && !n.punch) return null;
+  if (!n.leave && !n.swap && !n.adv && !n.docs && !n.perm && !n.letter && !n.punch && !n.other) return null;
   const parts = [
     n.leave ? `${n.leave} طلب إجازة` : "",
     n.swap ? `${n.swap} طلب تبديل دوام` : "",
@@ -43,6 +43,7 @@ export function PendingBanner() {
     n.perm ? `${n.perm} طلب استئذان` : "",
     n.letter ? `${n.letter} طلب خطاب` : "",
     n.punch ? `${n.punch} طلب بصمة يدوية` : "",
+    n.other ? `${n.other} طلب آخر` : "",
   ]
     .filter(Boolean)
     .join("، ");
@@ -56,7 +57,7 @@ export function PendingBanner() {
         <span className="absolute -top-1 -end-1 size-3 animate-ping rounded-full bg-gold/70" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-bold">{n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch} طلب بانتظار قرارك</span>
+        <span className="block font-bold">{n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch + n.other} طلب بانتظار قرارك</span>
         <span className="block truncate text-xs font-medium opacity-80">{parts}</span>
       </span>
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-medium transition group-hover:bg-white">افتح ←</span>
@@ -67,7 +68,7 @@ export function PendingBanner() {
 /** On the leave page: a short pointer to the inbox when something is waiting. */
 export function InboxLink() {
   const n = usePending();
-  const total = n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch;
+  const total = n.leave + n.swap + n.adv + n.docs + n.perm + n.letter + n.punch + n.other;
   if (!total) return null;
   return (
     <Link to="/inbox" className="mb-5 flex items-center gap-2 rounded-2xl border border-gold/30 bg-sand/70 px-4 py-3 text-sm font-semibold text-[#6b4a12] shadow-soft">
