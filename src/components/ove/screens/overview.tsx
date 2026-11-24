@@ -9,6 +9,7 @@ import { change, healthAlert, iqamaAlert, summarize } from '@/lib/hr';
 import { PageTitle, Kpi, Tag, Empty, Modal, F, Inp, Bar } from '../ui';
 import { Table, Exports, Edit, Submit } from './shared';
 import { PendingBanner } from './pending-banner';
+import { HealthBanner } from './health-banner';
 import { AppAdoption } from './accounts';
 import { endOfService, serviceLabel } from '@/lib/eos';
 import { openAssets } from './custody';
@@ -63,6 +64,7 @@ export function Dashboard() {
         <span className="text-sm text-muted-foreground">الحضور والتأخير والإجازات والرواتب والوثائق في ملف واحد.</span>
         <span className="ms-auto"><ReportButton month={pm} label="تحميل التقرير" /></span>
       </div>); })() : null}
+    <HealthBanner />
     <PendingBanner />
     <AppAdoption />
     {!imported && <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-sage/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground"><Fingerprint className="size-5 text-sage" />لم تُستورد بصمات الشهر الحالي بعد.<Link to="/attendance" className="ms-auto font-semibold text-primary">استيراد الآن ←</Link></div>}
