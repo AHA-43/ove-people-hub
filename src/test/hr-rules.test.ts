@@ -142,6 +142,17 @@ describe("Reference attendance rules", () => {
     expect(r.needs).toBe(true);
     expect(r.deduction).toBeUndefined();
   });
+  it("makes up no absence days for someone who left, but keeps their recorded days", () => {
+    S.emps = [employee(), { ...employee(), id: "e2", name: "موظف سابق", status: "inactive" }];
+    S.months["2026-11"] = {};
+    S.att["e1|2026-11-01"] = { e: "e1", d: "2026-11-01", p: ["2026-11-01T06:00", "2026-11-01T14:00"] };
+    S.att["e2|2026-11-01"] = { e: "e2", d: "2026-11-01", p: ["2026-11-01T06:00", "2026-11-01T14:00"] };
+    S.att["e1|2026-11-04"] = { e: "e1", d: "2026-11-04", p: ["2026-11-04T06:00", "2026-11-04T14:00"] }; // imported up to the 4th
+    const rows = monthRows("2026-11");
+    expect(rows.filter((r: any) => r.e.id === "e2" && r.absent)).toHaveLength(0); // no invented absences (2nd, 3rd)
+    expect(rows.filter((r: any) => r.e.id === "e2")).toHaveLength(1); // the recorded day stays
+    expect(rows.filter((r: any) => r.e.id === "e1" && r.absent && r.needs).length).toBeGreaterThan(0); // an active employee still gets them
+  });
   it("does not count days after the last imported fingerprint day as absences", () => {
     S.months["2026-11"] = {};
     S.att["e1|2026-11-01"] = { e: "e1", d: "2026-11-01", p: ["2026-11-01T06:00", "2026-11-01T14:00"] };
