@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 
 type Geo = { branch: string; lat: number | null; lng: number | null; radius_m: number; app_punch: boolean };
 type Key = { emp_id: string; device: string; created_at: string };
-type AppPunch = { id: string; emp_id: string; at: string; local_ts: string; distance: number | null; accuracy: number | null; ok: boolean; reason: string; cancelled: boolean };
+type AppPunch = { id: string; emp_id: string; at: string; local_ts: string; distance: number | null; accuracy: number | null; ok: boolean; reason: string; cancelled: boolean; kind: string | null };
+const KIND: Record<string, string> = { in: "دخول", out: "خروج", break_start: "بداية استراحة", break_end: "نهاية استراحة" };
 const T = (t: string) => (supabase.from as any)(t);
 const REASON: Record<string, string> = { OUTSIDE: "خارج الفرع", LOW_ACCURACY: "إشارة موقع ضعيفة" };
 
@@ -41,7 +42,7 @@ export function AppPunch() {
     const [g, k, l] = await Promise.all([
       T("branch_geo").select("branch,lat,lng,radius_m,app_punch"),
       T("punch_keys").select("emp_id,device,created_at"),
-      T("app_punches").select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled").order("at", { ascending: false }).limit(150),
+      T("app_punches").select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled,kind").order("at", { ascending: false }).limit(150),
     ]);
     if (g.error) return setMissing(true);
     setGeo(Object.fromEntries((g.data || []).map((x: Geo) => [x.branch, x])));
@@ -155,11 +156,12 @@ export function AppPunch() {
         <h2 className="mb-3 flex items-center gap-2 font-bold text-primary"><Fingerprint className="size-5" />آخر بصمات التطبيق</h2>
         {!log.length ? <p className="text-sm text-muted-foreground">لا توجد بصمات من التطبيق بعد.</p> : (
           <table className="w-full text-sm">
-            <thead><tr className="text-muted-foreground"><th className="py-2 text-start">الموظف</th><th>الوقت</th><th>المسافة</th><th>الحالة</th><th /></tr></thead>
+            <thead><tr className="text-muted-foreground"><th className="py-2 text-start">الموظف</th><th>النوع</th><th>الوقت</th><th>المسافة</th><th>الحالة</th><th /></tr></thead>
             <tbody>
               {log.map((p) => (
                 <tr key={p.id} className={cn("border-t border-black/5", p.cancelled && "opacity-50")}>
                   <td className="py-2 font-medium">{nameOf(p.emp_id)}</td>
+                  <td className="text-center">{p.kind ? <Tag c={p.kind === "in" ? "t-g" : p.kind === "out" ? "t-m" : "t-y"}>{KIND[p.kind] || p.kind}</Tag> : "—"}</td>
                   <td className="text-center" dir="ltr">{p.local_ts.replace("T", " ")}</td>
                   <td className="text-center">{p.distance != null ? `${Math.round(p.distance)} م` : "—"}{p.accuracy ? <span className="text-xs text-muted-foreground"> ±{Math.round(p.accuracy)}</span> : null}</td>
                   <td className="text-center">{p.cancelled ? <Tag>ملغاة</Tag> : p.ok ? <Tag c="t-g">مقبولة</Tag> : <Tag c="t-r">مرفوضة: {REASON[p.reason] || p.reason}</Tag>}</td>
