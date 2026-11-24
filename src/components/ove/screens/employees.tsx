@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { uid, dstat, cstat, needsHC, needsIQ, g2h, h2g, DAYS, TODAY } from "@/lib/engine";
 import { change, guardDates } from "@/lib/hr";
+import { ibanOk } from "@/lib/bank";
 import { PageTitle, Bar, Inp, Sel, F, Grid, Modal, Tag, Rng } from "../ui";
 import { Table, Exports, Edit, Remove, Submit } from "./shared";
 import { toast } from "sonner";
@@ -388,6 +389,15 @@ export function Employees() {
                   />
                 </F>
               ))}
+              <F label="رقم الآيبان (IBAN) لتحويل الراتب">
+                <Inp
+                  dir="ltr"
+                  placeholder="SA00 0000 0000 0000 0000 0000"
+                  value={draft.iban ?? ""}
+                  onChange={(e) => set("iban", e.target.value.toUpperCase())}
+                />
+                {draft.iban && !ibanOk(draft.iban) ? <span className="text-xs text-st-red">الآيبان غير صحيح</span> : null}
+              </F>
               {draft.nat === "سعودي" ? (
                 <F label="مسجّل في التأمينات الاجتماعية (يُخصم 9.75%)">
                   <input type="checkbox" checked={draft.gosi !== false} onChange={(e) => set("gosi", e.target.checked)} />

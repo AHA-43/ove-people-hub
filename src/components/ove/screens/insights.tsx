@@ -18,10 +18,12 @@ export function Insights() {
   const [m, setM] = useState(months[0] || TODAY.slice(0, 7));
   const rows = useMemo(() => monthRows(m), [m, s]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { byBranch, daily, top, kpi } = useMemo(() => {
+  const { byBranch, daily, top, kpi, wk, habit } = useMemo(() => {
     const B: Record<string, { branch: string; present: number; late: number; lateMin: number; absent: number }> = {};
     const D: Record<string, { d: string; present: number; late: number; absent: number }> = {};
     const E: Record<string, { name: string; late: number; mins: number; absent: number }> = {};
+    const W = Array.from({ length: 7 }, () => ({ present: 0, late: 0 }));
+    const H: Record<string, { name: string; days: number[] }> = {};
     for (const r of rows as any[]) {
       if (r.absent && !r.needs) continue; // rest day / leave
       const br = branchOn(r.e, r.d) || "بدون فرع";
@@ -35,7 +37,11 @@ export function Insights() {
       } else {
         b.present++;
         day.present++;
+        const dw = new Date(r.d + "T12:00:00").getDay();
+        W[dw]!.present++;
         if (r.over > 0 && !(r.appr && r.appr.late)) {
+          W[dw]!.late++;
+          (H[r.e.id] ||= { name: r.e.name, days: [0, 0, 0, 0, 0, 0, 0] }).days[dw]!++;
           b.late++;
           b.lateMin += r.over;
           day.late++;
@@ -52,7 +58,17 @@ export function Insights() {
       .slice(0, 8);
     const tot = byBranch.reduce((t, b) => ({ p: t.p + b.present, l: t.l + b.late, lm: t.lm + b.lateMin, a: t.a + b.absent }), { p: 0, l: 0, lm: 0, a: 0 });
     const rate = tot.p ? Math.round(((tot.p - tot.l) / tot.p) * 100) : 0;
-    return { byBranch, daily, top, kpi: { ...tot, rate } };
+    const wk = W.map((x, i) => ({ day: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][i]!, late: x.late, rate: x.present ? Math.round((x.late / x.present) * 100) : 0 }));
+    // A habit = the same weekday at least 3 times in the month.
+    const habit = Object.values(H)
+      .map((h) => {
+        const mx = Math.max(...h.days);
+        return { name: h.name, n: mx, day: wk[h.days.indexOf(mx)]!.day };
+      })
+      .filter((h) => h.n >= 3)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 6);
+    return { byBranch, daily, top, kpi: { ...tot, rate }, wk, habit };
   }, [rows]);
 
   const label = (x: string) => `${MN[+x.slice(5, 7) - 1]} ${x.slice(0, 4)}`;
@@ -154,6 +170,33 @@ export function Insights() {
                 })}
               </ul>
             )}
+          </section>
+          <section className="card-soft mt-4">
+            <h3 className="mb-1 font-bold">التأخير حسب اليوم</h3>
+            <p className="mb-3 text-xs text-muted-foreground">أي يوم في الأسبوع يكثر فيه التأخير (عدد مرات التأخير).</p>
+            <div className="h-48" dir="ltr">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={wk}>
+                  <CartesianGrid stroke={C.grid} vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={28} />
+                  <Tooltip {...tip} formatter={(v: number, _n: string, p: any) => [`${v} مرة (${p.payload.rate}% من أيام الحضور)`, "التأخير"]} />
+                  <Bar dataKey="late" fill={C.gold} radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            {habit.length ? (
+              <div className="mt-3 rounded-2xl bg-st-orange-soft p-3 text-sm">
+                <div className="mb-1 font-semibold text-st-orange">أنماط متكررة (نفس اليوم 3 مرات أو أكثر)</div>
+                <ul className="list-inside list-disc text-muted-foreground">
+                  {habit.map((h) => (
+                    <li key={h.name}>
+                      {h.name} يتأخر غالباً يوم {h.day} ({h.n} مرات)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
         </>
       )}
