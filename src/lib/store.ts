@@ -128,6 +128,34 @@ export async function loadAll() {
   bump();
 }
 
+/** Punches can change on the server while this page is open (app punches, approved manual punches, HR cancelling an
+ *  app punch). Before a day is saved, it is merged 3-way: what the server added or removed since the page loaded is kept,
+ *  and the owner's own edits on top of it. The merged list is also put back in memory so the screen shows it. */
+export function mergePunches(mine: string[], base: string[], server: string[]) {
+  const b = new Set(base), sv = new Set(server);
+  const removedOnServer = new Set(base.filter((x) => !sv.has(x)));
+  const addedOnServer = server.filter((x) => !b.has(x));
+  return [...new Set([...mine.filter((x) => !removedOnServer.has(x)), ...addedOnServer])].sort();
+}
+async function mergeServerPunches(ups: Row[], base: Record<string, string>) {
+  const emps = [...new Set(ups.map((r) => r.emp_id as string))];
+  const days = [...new Set(ups.map((r) => r.d as string))];
+  const server: Record<string, string[]> = {};
+  for (let i = 0; i < emps.length; i += 100) {
+    const { data, error } = await (supabase.from("attendance" as any) as any).select("emp_id,d,punches").in("emp_id", emps.slice(i, i + 100)).in("d", days);
+    if (error) throw error;
+    for (const r of data || []) server[`${r.emp_id}|${r.d}`] = r.punches || [];
+  }
+  for (const r of ups) {
+    const k = `${r.emp_id}|${r.d}`;
+    if (!(k in server)) continue;
+    const was = base[k] ? (JSON.parse(base[k]).punches as string[]) || [] : [];
+    const merged = mergePunches((r.punches as string[]) || [], was, server[k]!);
+    r.punches = merged;
+    if (S.att[k]) S.att[k].p = merged;
+  }
+}
+
 let saving: Promise<void> = Promise.resolve();
 /** Persist all changes in S (like the reference save()). */
 export function save(): Promise<void> {
@@ -148,6 +176,10 @@ async function persist() {
       continue;
     }
     const conflict = ["owner_id", ...c.pk].join(",");
+    if (c.table === "attendance" && ups.length) {
+      await mergeServerPunches(ups, a);
+      for (const r of ups) b[`${r.emp_id}|${r.d}`] = JSON.stringify(r);
+    }
     for (let i = 0; i < ups.length; i += 400) {
       const { error } = await (supabase.from(c.table as any) as any).upsert(ups.slice(i, i + 400), { onConflict: conflict });
       if (error) throw error;

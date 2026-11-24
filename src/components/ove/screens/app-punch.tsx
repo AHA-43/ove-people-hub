@@ -189,6 +189,80 @@ export function AppPunch() {
           </table>
         )}
       </section>
+      <AppVsDevice />
     </>
+  );
+}
+
+const tm = (ts: string) => ts.slice(11, 16);
+const toMin = (ts: string) => Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16)) / 60000;
+
+/** Trial check: the app's punches next to the old device's for the same day (last 14 days), with the gap in minutes. */
+function AppVsDevice() {
+  const s = useStore();
+  const [rows, setRows] = useState<{ emp_id: string; d: string; local_ts: string }[] | null>(null);
+  useEffect(() => {
+    const from = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    (supabase.from as any)("app_punches") // eslint-disable-line @typescript-eslint/no-explicit-any
+      .select("emp_id,d,local_ts,reason")
+      .eq("ok", true)
+      .eq("cancelled", false)
+      .gte("d", from)
+      .order("local_ts", { ascending: false })
+      .then(({ data }: { data: { emp_id: string; d: string; local_ts: string; reason: string }[] | null }) =>
+        setRows((data || []).filter((r) => r.reason !== "MANUAL")),
+      );
+  }, []);
+  if (!rows?.length) return null;
+  const byDay = new Map<string, string[]>();
+  for (const r of rows) byDay.set(`${r.emp_id}|${r.d}`, [...(byDay.get(`${r.emp_id}|${r.d}`) || []), r.local_ts]);
+  const nameOf = (id: string) => (s.emps as any[]).find((e) => e.id === id)?.name || id; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const lines = [...byDay.entries()].map(([k, app]) => {
+    const all: string[] = (s.att as any)[k]?.p || []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const appSet = new Set(app);
+    const dev = all.filter((x) => !appSet.has(x)).sort();
+    const gaps = dev.length ? app.map((a) => Math.min(...dev.map((d) => Math.abs(toMin(a) - toMin(d))))) : [];
+    return { k, emp: k.split("|")[0]!, d: k.split("|")[1]!, app: [...app].sort(), dev, worst: gaps.length ? Math.max(...gaps) : null };
+  });
+  const compared = lines.filter((l) => l.worst !== null);
+  const ok = compared.filter((l) => l.worst! <= 5).length;
+  return (
+    <section className="card-soft mt-6">
+      <h2 className="mb-1 font-bold text-primary">مقارنة التطبيق مع جهاز البصمة</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        خلال فترة التجربة: لكل يوم بصم فيه الموظف من التطبيق، بصمات الجهاز لنفس اليوم (بعد استيراد ملفه) وأكبر فرق بالدقائق.
+        {compared.length ? ` متطابق (فرق 5 دقائق أو أقل) في ${ok} من ${compared.length} يوم.` : " ما فيه أيام فيها بيانات من الجهاز بعد."}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th>الموظف</th>
+              <th>اليوم</th>
+              <th>التطبيق</th>
+              <th>الجهاز</th>
+              <th>الفرق</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.slice(0, 60).map((l) => (
+              <tr key={l.k}>
+                <td className="font-medium">{nameOf(l.emp)}</td>
+                <td className="whitespace-nowrap">{l.d}</td>
+                <td dir="ltr" className="whitespace-nowrap text-start">{l.app.map(tm).join(" · ")}</td>
+                <td dir="ltr" className="whitespace-nowrap text-start">{l.dev.length ? l.dev.map(tm).join(" · ") : "—"}</td>
+                <td>
+                  {l.worst === null ? (
+                    <span className="text-xs text-muted-foreground">لا توجد بيانات من الجهاز</span>
+                  ) : (
+                    <Tag c={l.worst <= 5 ? "t-g" : "t-o"}>{l.worst} د</Tag>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

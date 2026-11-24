@@ -44,7 +44,7 @@ function Shell() {
   const nav = useNavigate();
   const loc = useLocation();
   const pending = usePending();
-  const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter;
+  const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter + pending.punch;
   useEffect(() => { if (!loaded) loadAll().catch((e) => setErr(e?.message || "تعذّر تحميل البيانات")); }, []);
 
   async function signOut() {

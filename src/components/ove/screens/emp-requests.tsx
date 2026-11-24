@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { TODAY } from "@/lib/engine";
 import { change, guardDates } from "@/lib/hr";
-import { useStore } from "@/lib/store";
+import { loadAll, useStore } from "@/lib/store";
 import { Card, Modal, Tag } from "../ui";
 import { MGR_COLS, MgrOpinion, type MgrFields } from "./mgr-opinion";
 import { Table } from "./shared";
@@ -242,6 +242,72 @@ export function LetterRequests() {
           </div>
         )}
       </Modal>
+    </Card>
+  );
+}
+
+type PunchReq = { id: string; emp_id: string; d: string; t: string; kind: "in" | "out" | "break_start" | "break_end"; reason: string; created_at: string };
+const PR_KIND: Record<PunchReq["kind"], string> = { in: "دخول", out: "خروج", break_start: "بداية استراحة", break_end: "نهاية استراحة" };
+
+/** "I forgot to punch" requests from the app. Approving adds the punch to attendance (and the app's punch list). */
+export function PunchRequests() {
+  const s = useStore();
+  const [rows, setRows] = useState<PunchReq[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const load = useCallback(async () => {
+    const { data, error } = await t("punch_requests").select("id,emp_id,d,t,kind,reason,created_at").eq("status", "pending").order("d", { ascending: true });
+    setRows(error ? [] : data || []);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  if (!rows || !rows.length) return null;
+  const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
+
+  async function decide(r: PunchReq, approve: boolean) {
+    const note = approve ? "" : (window.prompt("سبب الرفض (اختياري)") ?? "");
+    setBusy(r.id);
+    try {
+      const { error } = await (supabase.rpc as any)("hr_decide_punch_request", { p_id: r.id, p_ok: approve, p_note: note.slice(0, 300) });
+      if (error) throw error;
+      // The punch was written on the server: reload so a later save of that day keeps it.
+      if (approve) await loadAll().catch(() => {});
+      toast.success(approve ? "اعتُمدت البصمة وأُضيفت للحضور، ووصل الموظف إشعار." : "رُفض الطلب ووصل الموظف إشعار.");
+      await load();
+    } catch {
+      toast.error("تعذّر حفظ القرار");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <Card title={`طلبات بصمة يدوية · ${rows.length}`} warn className="mb-6">
+      <Table heads={["الموظف", "النوع", "اليوم", "الوقت", "السبب", ""]}>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td className="font-semibold">{nameOf(r.emp_id)}</td>
+            <td>
+              <Tag c={r.kind === "in" ? "t-g" : r.kind === "out" ? "t-o" : "t-y"}>{PR_KIND[r.kind]}</Tag>
+            </td>
+            <td className="whitespace-nowrap">{r.d}</td>
+            <td className="whitespace-nowrap" dir="ltr">{r.t}</td>
+            <td className="max-w-56 whitespace-normal text-sm">{r.reason}</td>
+            <td>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, true)}>
+                  <Check />
+                  اعتماد
+                </Button>
+                <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => decide(r, false)}>
+                  <X />
+                  رفض
+                </Button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
     </Card>
   );
 }

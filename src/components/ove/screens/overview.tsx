@@ -10,6 +10,7 @@ import { PageTitle, Kpi, Tag, Empty, Modal, F, Inp, Bar } from '../ui';
 import { Table, Exports, Edit, Submit } from './shared';
 import { PendingBanner } from './pending-banner';
 import { HealthBanner } from './health-banner';
+import { OwnerPush } from './owner-push';
 import { AppAdoption } from './accounts';
 import { endOfService, serviceLabel } from '@/lib/eos';
 import { openAssets } from './custody';
@@ -66,6 +67,7 @@ export function Dashboard() {
       </div>); })() : null}
     <HealthBanner />
     <PendingBanner />
+    <OwnerPush />
     <AppAdoption />
     {!imported && <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-sage/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground"><Fingerprint className="size-5 text-sage" />لم تُستورد بصمات الشهر الحالي بعد.<Link to="/attendance" className="ms-auto font-semibold text-primary">استيراد الآن ←</Link></div>}
     <h2 className="mb-3 mt-8 text-lg font-bold text-primary">الفروع اليوم</h2>

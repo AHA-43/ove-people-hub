@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlarmClock, CalendarCheck, Radio, UserX } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useStore } from "@/lib/store";
 import { MN, TODAY, branchOn, cellOf, fmtM, monthRows, t12, dd, addD } from "@/lib/engine";
 import { Kpi, PageTitle, Sel, Tag } from "../ui";
@@ -212,8 +213,32 @@ function OnShiftNow() {
     const t = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(t);
   }, []);
+  // Live app punches (today and last night) + who has a registered phone, refreshed every minute.
+  const [live, setLive] = useState<Record<string, { kind: string; ts: string }>>({});
+  const [phones, setPhones] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const since = addD(TODAY, -1);
+      const [{ data: ps }, { data: ks }] = await Promise.all([
+        (supabase.from as any)("app_punches").select("emp_id,kind,local_ts,d").eq("ok", true).eq("cancelled", false).gte("d", since).order("local_ts"),
+        (supabase.from as any)("punch_keys").select("emp_id"),
+      ]);
+      if (!alive) return;
+      const m: Record<string, { kind: string; ts: string }> = {};
+      for (const p of (ps || []) as { emp_id: string; kind: string; local_ts: string }[]) if (p.kind) m[p.emp_id] = { kind: p.kind, ts: p.local_ts };
+      setLive(m);
+      setPhones(new Set(((ks || []) as { emp_id: string }[]).map((k) => k.emp_id)));
+    };
+    load().catch(() => {});
+    const t = setInterval(() => load().catch(() => {}), 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
   const groups = useMemo(() => {
-    const out: Record<string, { name: string; to: string; from: string; left: number; started: number }[]> = {};
+    const out: Record<string, { id: string; name: string; to: string; from: string; left: number; started: number }[]> = {};
     const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
     for (const e of s.emps as any[]) {
       if (e.status === "inactive") continue;
@@ -227,7 +252,7 @@ function OnShiftNow() {
         if (E0 <= S0) E0.setDate(E0.getDate() + 1);
         if (now >= S0 && now < E0) {
           const br = c.br || branchOn(e, D) || "بدون فرع";
-          (out[br] ||= []).push({ name: e.name, from: c.in, to: c.out, left: Math.round((+E0 - +now) / 6e4), started: Math.round((+now - +S0) / 6e4) });
+          (out[br] ||= []).push({ id: e.id, name: e.name, from: c.in, to: c.out, left: Math.round((+E0 - +now) / 6e4), started: Math.round((+now - +S0) / 6e4) });
         }
       }
     }
@@ -263,7 +288,10 @@ function OnShiftNow() {
                   .sort((a, b) => a.left - b.left)
                   .map((x) => (
                     <li key={x.name} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="truncate">{x.name}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{x.name}</span>
+                        <LiveTag p={live[x.id]} hasPhone={phones.has(x.id)} started={x.started} />
+                      </span>
                       <span className={cn("shrink-0 text-[11px]", x.left <= 60 ? "text-olive" : "text-white/55")}>
                         {t12(x.from)} – {t12(x.to)}
                         {x.left <= 60 ? ` · باقي ${x.left}د` : ""}
@@ -275,7 +303,17 @@ function OnShiftNow() {
           ))}
         </div>
       )}
-      <p className="mt-3 text-[11px] text-white/45">حسب جدول الدوام. البصمة تظهر بعد استيراد ملف الجهاز.</p>
+      <p className="mt-3 text-[11px] text-white/45">حسب جدول الدوام. حالة البصمة مباشرة لمن سجّل جواله في بصمة التطبيق، وبصمات الجهاز تظهر بعد استيراد ملفه.</p>
     </section>
   );
+}
+
+/** Live status from app punches: in / on break / out, or "not punched" for a registered phone 10+ minutes into the shift. */
+function LiveTag({ p, hasPhone, started }: { p: { kind: string; ts: string } | undefined; hasPhone: boolean; started: number }) {
+  const at = (ts: string) => t12(ts.slice(11, 16));
+  if (p?.kind === "in" || p?.kind === "break_end") return <span className="shrink-0 rounded-full bg-olive/25 px-1.5 text-[10px] text-olive">✓ {at(p.ts)}</span>;
+  if (p?.kind === "break_start") return <span className="shrink-0 rounded-full bg-gold/30 px-1.5 text-[10px] text-sand">☕ استراحة</span>;
+  if (p?.kind === "out") return <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-[10px] text-white/60">خرج {at(p.ts)}</span>;
+  if (hasPhone && started >= 10) return <span className="shrink-0 rounded-full bg-st-red/40 px-1.5 text-[10px] text-white">لم يبصم</span>;
+  return null;
 }
