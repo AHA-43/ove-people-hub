@@ -73,7 +73,7 @@ export function LeaveBalances() {
           })]}
         />
       </div>
-      <Table heads={heads} empty={!emps.length}>
+      <Table cards={false} heads={heads} empty={!emps.length}>
         {emps.map((e: any) => {
           const b = byId.get(e.id);
           const low = b?.balance !== null && b?.balance !== undefined && b.balance < 0;

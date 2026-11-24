@@ -1,10 +1,11 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package, BarChart3, Star, Smartphone } from "lucide-react";
+import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package, BarChart3, Star, Smartphone, Inbox } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAll, loaded, useStore } from "@/lib/store";
 import { Logo } from "@/components/ove/ui";
 import { usePending } from "@/components/ove/screens/pending-banner";
+import { ProfileHost, SearchButton, SearchPalette } from "@/components/ove/screens/profile";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -19,11 +20,12 @@ export const Route = createFileRoute("/_authenticated")({
 
 const MAIN = [
   { to: "/dashboard", label: "الرئيسية", icon: Home },
+  { to: "/inbox", label: "الطلبات", icon: Inbox },
   { to: "/employees", label: "الموظفون", icon: Users },
   { to: "/schedule", label: "الجدول", icon: CalendarDays },
-  { to: "/attendance", label: "الحضور", icon: Fingerprint },
 ] as const;
 const MORE = [
+  { to: "/attendance", label: "الحضور", icon: Fingerprint },
   { to: "/insights", label: "لوحة المؤشرات", icon: BarChart3 },
   { to: "/ratings", label: "تقييم الأداء", icon: Star },
   { to: "/app-punch", label: "بصمة التطبيق", icon: Smartphone },
@@ -53,7 +55,7 @@ function Shell() {
   }
 
   const badge = (to: NavTo) =>
-    to === "/leave" && waiting ? (
+    to === "/inbox" && waiting ? (
       <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-white">{waiting}</span>
     ) : null;
 
@@ -69,8 +71,9 @@ function Shell() {
             البشرية
           </span>
         </Link>
+        <SearchButton className="mb-4 w-full justify-start gap-2 rounded-xl border border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white" />
         <NavGroup title="الأساسية">
-          {MAIN.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} />)}
+          {MAIN.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} extra={badge(i.to)} />)}
         </NavGroup>
         <NavGroup title="الإدارة">
           {MORE.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} extra={badge(i.to)} />)}
@@ -93,7 +96,10 @@ function Shell() {
       <header className="hero-forest sticky top-0 z-30 md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <Link to="/dashboard"><Logo size="sm" /></Link>
-          <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs" aria-label="تسجيل الخروج"><LogOut className="size-3.5" />خروج</button>
+          <div className="flex items-center gap-2">
+            <SearchButton className="h-8 rounded-full border border-white/15 bg-white/10 px-3 text-white hover:bg-white/20 hover:text-white" />
+            <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs" aria-label="تسجيل الخروج"><LogOut className="size-3.5" />خروج</button>
+          </div>
         </div>
       </header>
 
@@ -106,8 +112,9 @@ function Shell() {
         <div className="grid grid-cols-5">
           {MAIN.map((i) => (
             <Link key={i.to} to={i.to} className="group flex flex-col items-center gap-1 py-1 text-[11px] text-muted-foreground" activeProps={{ className: "is-active text-primary font-bold" }}>
-              <span className="inline-flex h-8 w-14 items-center justify-center rounded-2xl transition group-[.is-active]:bg-primary group-[.is-active]:text-primary-foreground group-[.is-active]:shadow-glow">
+              <span className="relative inline-flex h-8 w-14 items-center justify-center rounded-2xl transition group-[.is-active]:bg-primary group-[.is-active]:text-primary-foreground group-[.is-active]:shadow-glow">
                 <i.icon className="size-5" />
+                {i.to === "/inbox" && waiting ? <span className="absolute -top-1 end-2 inline-flex min-w-4 items-center justify-center rounded-full border-2 border-card bg-gold px-1 text-[9px] font-bold text-white">{waiting}</span> : null}
               </span>
               {i.label}
             </Link>
@@ -115,12 +122,13 @@ function Shell() {
           <button onClick={() => setMore(true)} className={cn("group flex flex-col items-center gap-1 py-1 text-[11px] text-muted-foreground", MORE.some((m) => loc.pathname.startsWith(m.to)) && "is-active text-primary font-bold")}>
             <span className="relative inline-flex h-8 w-14 items-center justify-center rounded-2xl transition group-[.is-active]:bg-primary group-[.is-active]:text-primary-foreground">
               <Menu className="size-5" />
-              {waiting ? <span className="absolute -top-1 end-2 inline-flex min-w-4 items-center justify-center rounded-full border-2 border-card bg-gold px-1 text-[9px] font-bold text-white">{waiting}</span> : null}
             </span>
             المزيد
           </button>
         </div>
       </nav>
+      <ProfileHost />
+      <SearchPalette />
       <Sheet open={more} onOpenChange={setMore}>
         <SheetContent side="bottom" dir="rtl" className="rounded-t-[2rem]">
           <SheetHeader><SheetTitle className="text-start text-primary">المزيد</SheetTitle></SheetHeader>

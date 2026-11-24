@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageCircle, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { AppStatus, InviteQueue, inviteOne, useAccounts } from "./accounts";
 import { EmployeeDocs } from "./docs-archive";
 import { DocsFill } from "./docs-fill";
+import { openProfile } from "./profile";
 
 export function Employees() {
   const s = useStore();
@@ -55,6 +56,15 @@ export function Employees() {
           },
     );
   };
+  // Arriving from an employee profile with ?edit=<id>: open that employee's form once.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("edit");
+    const e = id ? s.emps.find((x: any) => x.id === id) : null;
+    if (e) {
+      open(e);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!draft) return;
@@ -178,7 +188,7 @@ export function Employees() {
           {list.map((e: any) => (
             <tr key={e.id}>
               <td>
-                <div className="font-semibold">{e.name}</div>
+                <button type="button" onClick={() => openProfile(e.id)} className="text-start font-semibold text-primary underline-offset-4 hover:underline">{e.name}</button>
                 <span className="text-xs text-muted-foreground">
                   {e.nat}
                   {e.natInferred ? " · تحتاج تأكيد" : ""}
