@@ -28,7 +28,6 @@ import { Route as AuthenticatedOrgRouteImport } from './routes/_authenticated/or
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
 import { Route as AuthenticatedRatingsRouteImport } from './routes/_authenticated/ratings'
 import { Route as AuthenticatedScheduleRouteImport } from './routes/_authenticated/schedule'
-import { Route as ApiPublicOwnerUploadRouteImport } from './routes/api/public/owner-upload'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -125,11 +124,6 @@ const AuthenticatedScheduleRoute = AuthenticatedScheduleRouteImport.update({
   path: '/schedule',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiPublicOwnerUploadRoute = ApiPublicOwnerUploadRouteImport.update({
-  id: '/api/public/owner-upload',
-  path: '/api/public/owner-upload',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -150,7 +144,6 @@ export interface FileRoutesByFullPath {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/ratings': typeof AuthenticatedRatingsRoute
   '/schedule': typeof AuthenticatedScheduleRoute
-  '/api/public/owner-upload': typeof ApiPublicOwnerUploadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -171,7 +164,6 @@ export interface FileRoutesByTo {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/ratings': typeof AuthenticatedRatingsRoute
   '/schedule': typeof AuthenticatedScheduleRoute
-  '/api/public/owner-upload': typeof ApiPublicOwnerUploadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -194,7 +186,6 @@ export interface FileRoutesById {
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
   '/_authenticated/ratings': typeof AuthenticatedRatingsRoute
   '/_authenticated/schedule': typeof AuthenticatedScheduleRoute
-  '/api/public/owner-upload': typeof ApiPublicOwnerUploadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -217,7 +208,6 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/ratings'
     | '/schedule'
-    | '/api/public/owner-upload'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -238,7 +228,6 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/ratings'
     | '/schedule'
-    | '/api/public/owner-upload'
   id:
     | '__root__'
     | '/'
@@ -260,14 +249,12 @@ export interface FileRouteTypes {
     | '/_authenticated/payroll'
     | '/_authenticated/ratings'
     | '/_authenticated/schedule'
-    | '/api/public/owner-upload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  ApiPublicOwnerUploadRoute: typeof ApiPublicOwnerUploadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -405,13 +392,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedScheduleRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/public/owner-upload': {
-      id: '/api/public/owner-upload'
-      path: '/api/public/owner-upload'
-      fullPath: '/api/public/owner-upload'
-      preLoaderRoute: typeof ApiPublicOwnerUploadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -460,7 +440,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  ApiPublicOwnerUploadRoute: ApiPublicOwnerUploadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
