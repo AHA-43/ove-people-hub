@@ -1389,6 +1389,27 @@ export type Database = {
         }
         Relationships: []
       }
+      upload_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          hash: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          hash: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          hash?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       web_push_subs: {
         Row: {
           auth: string
