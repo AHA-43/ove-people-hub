@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useEffect, useState } from "react";
-import { BadgeCheck, FileText, RotateCcw, Wallet } from "lucide-react";
+import { BadgeCheck, Banknote, FileSpreadsheet, FileText, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedul
 import { PageTitle, Bar, Inp, Sel, Tag, Modal } from "../ui";
 import { Table, Exports } from "./shared";
 import { suggestPenalties } from "@/lib/penalties";
+import { downloadAccountantBook, downloadBankFile, ibanOk } from "@/lib/bank";
 import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-panel";
 
 type Adv = {
@@ -96,6 +97,7 @@ export function Payroll() {
   const [slips, setSlips] = useState<Slip[]>([]);
   const [confirm, setConfirm] = useState<"" | "pay" | "reopen">("");
   const [checked, setChecked] = useState(false);
+  const [bonus, setBonus] = useState<Record<string, number>>({});
 
   useEffect(() => {
     (supabase.from as any)("advance_requests")
@@ -117,6 +119,14 @@ export function Payroll() {
     return () => {
       alive = false;
     };
+  }, [month, tick]);
+  useEffect(() => {
+    (supabase.from as any)("emp_ratings")
+      .select("emp_id,bonus")
+      .eq("month", month)
+      .then(({ data, error }: { data: { emp_id: string; bonus: number | string }[] | null; error: unknown }) =>
+        setBonus(error ? {} : Object.fromEntries((data || []).filter((r) => +r.bonus > 0).map((r) => [r.emp_id, +r.bonus]))),
+      );
   }, [month, tick]);
   useEffect(() => {
     penaltiesTable()
@@ -141,8 +151,9 @@ export function Payroll() {
   const absOf = (id: string) => (sums.find((x: any) => x.e.id === id) as any)?.absent || 0;
   const lineOf = (e: any) => ({
     e,
+    bonus: bonus[e.id] || 0,
     ...payrollLine(
-      e,
+      bonus[e.id] ? { ...e, otherAllow: num(e.otherAllow) + bonus[e.id]! } : e,
       absOf(e.id),
       advances.filter((a) => a.emp_id === e.id).reduce((t, a) => t + advanceInstallment(a, month), 0),
       penOf(e.id),
@@ -189,7 +200,7 @@ export function Payroll() {
         advance: l.advance,
         penalties: l.penalties,
         net: l.net,
-        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "", gosi: l.gosi },
+        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "", gosi: l.gosi, bonus: l.bonus || 0 },
       }));
       const { data, error } = await (supabase.rpc as any)("hr_close_payroll", { p_month: month, p_rows: rows, p_note: "" });
       if (error) throw error;
@@ -213,6 +224,38 @@ export function Payroll() {
       setTick((t) => t + 1);
     } catch {
       toast.error("تعذّرت إعادة الفتح.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function sendToBank() {
+    const withNet = lines.filter((l: any) => l.net > 0);
+    const bad = withNet.filter((l: any) => !ibanOk(l.e.iban));
+    if (!withNet.length) return void toast.error("لا توجد رواتب لهذا الشهر.");
+    downloadBankFile(month, lines as any);
+    if (bad.length) toast.warning(`${bad.length} موظف بدون آيبان صحيح لم يدخلوا الملف: ${bad.slice(0, 6).map((l: any) => l.e.name).join("، ")}${bad.length > 6 ? "…" : ""}`, { duration: 9000 });
+    else toast.success("تم تنزيل ملف البنك.");
+  }
+  async function accountantBook() {
+    setBusy(true);
+    try {
+      const adv = advances.filter((a) => advanceInstallment(a, month) > 0);
+      const pen = decided.filter((p) => p.status === "approved");
+      const nameOf = (id: string) => (s.emps as any[]).find((e) => e.id === id)?.name || id;
+      downloadAccountantBook(month, [
+        { name: "الرواتب", rows: exportRows },
+        {
+          name: "الغياب والتأخير",
+          rows: [
+            ["الموظف", "الفرع", "أيام الحضور", "مرات التأخير", "دقائق التأخير", "أيام بدون سجل"],
+            ...(sums as any[]).filter((x) => !br || x.e.branch === br).map((x) => [x.e.name, x.e.branch || x.e.cat || "", x.days, x.lateDays, x.over, x.absent]),
+          ],
+        },
+        { name: "السلف", rows: [["الموظف", "المبلغ", "عدد الأشهر", "قسط هذا الشهر"], ...adv.map((a) => [nameOf(a.emp_id), +a.amount, a.months, advanceInstallment(a, month)])] },
+        { name: "الجزاءات", rows: [["الموظف", "التاريخ", "البند", "المبلغ"], ...pen.map((p) => [nameOf(p.emp_id), p.d, p.item, +p.amount])] },
+      ]);
+    } catch {
+      toast.error("تعذّر إنشاء ملف المحاسب");
     } finally {
       setBusy(false);
     }
@@ -303,7 +346,18 @@ export function Payroll() {
           {busy ? "جاري التجهيز…" : "PDF"}
         </Button>
         <Exports name={`ove-payroll-${month}`} rows={exportRows} />
+        <Button variant="outline" onClick={sendToBank}>
+          <Banknote />
+          ملف البنك
+        </Button>
+        <Button variant="outline" onClick={accountantBook}>
+          <FileSpreadsheet />
+          ملف المحاسب
+        </Button>
       </Bar>
+      {Object.keys(bonus).length ? (
+        <p className="mt-2 text-xs text-muted-foreground">يشمل مكافآت التقييم لهذا الشهر ({Object.keys(bonus).length} موظف) ضمن «أخرى».</p>
+      ) : null}
       {run ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-st-green/25 bg-st-green-soft px-4 py-3 text-st-green">
           <BadgeCheck className="size-5 shrink-0" />

@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import { Inp, PageTitle, Sel, Tag } from "../ui";
 import { cn } from "@/lib/utils";
 
-export type Rating = { emp_id: string; month: string; score: number; note: string };
+export type Rating = { emp_id: string; month: string; score: number; note: string; bonus?: number };
 export const ratingsTable = () => (supabase.from as any)("emp_ratings");
 export const SCORE_LABEL = ["", "ضعيف", "يحتاج تحسين", "جيد", "جيد جداً", "ممتاز"];
 
@@ -29,7 +29,7 @@ export function Ratings() {
   const [missing, setMissing] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await ratingsTable().select("emp_id,month,score,note").gte("month", months[months.length - 1]);
+    const { data, error } = await ratingsTable().select("emp_id,month,score,note,bonus").gte("month", months[months.length - 1]);
     if (error) setMissing(true);
     else setAll(data || []);
   }, [months]);
@@ -64,7 +64,7 @@ export function Ratings() {
 
   async function put(id: string, patch: Partial<Rating>) {
     const cur = get(id);
-    const row = { emp_id: id, month: m, score: patch.score ?? cur?.score ?? 0, note: (patch.note ?? cur?.note ?? "").slice(0, 300) };
+    const row = { emp_id: id, month: m, score: patch.score ?? cur?.score ?? 0, note: (patch.note ?? cur?.note ?? "").slice(0, 300), bonus: Math.max(0, Math.min(100000, patch.bonus ?? cur?.bonus ?? 0)) };
     if (!row.score) return void toast.error("اختر عدد النجوم أولاً");
     setAll((a) => [...(a || []).filter((r) => !(r.emp_id === id && r.month === m)), row]);
     const { error } = await ratingsTable().upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "owner_id,emp_id,month" });
@@ -74,13 +74,15 @@ export function Ratings() {
     }
   }
 
+  // Suggested bonus from the rating: 5★ = 5% of basic, 4★ = 3% (an idea only; the owner decides).
+  const suggest = (e: any, score: number) => Math.round((+e.salary || 0) * (score === 5 ? 0.05 : score === 4 ? 0.03 : 0));
   const done = emps.filter((e) => get(e.id)).length;
   const groups = new Map<string, any[]>();
   for (const e of emps) groups.set(e.branch || e.cat || "أخرى", [...(groups.get(e.branch || e.cat || "أخرى") || []), e]);
 
   return (
     <>
-      <PageTitle sub="قيّم كل موظف من 1 إلى 5 كل شهر. يظهر في التقرير الشهري، ومتوسط آخر 6 أشهر يساعدك في قرارات الزيادة.">تقييم الأداء</PageTitle>
+      <PageTitle sub="قيّم كل موظف من 1 إلى 5 كل شهر. يظهر في التقرير الشهري، ومتوسط آخر 6 أشهر يساعدك في قرارات الزيادة. المكافأة (اختيارية) تُضاف تلقائياً لراتب نفس الشهر في مسيّر الرواتب.">تقييم الأداء</PageTitle>
       {missing ? (
         <div className="card-soft text-sm text-muted-foreground">ميزة التقييم تحتاج تحديث قاعدة البيانات أولاً.</div>
       ) : (
@@ -134,6 +136,26 @@ export function Ratings() {
                           if (r && ev.target.value !== r.note) put(e.id, { note: ev.target.value });
                         }}
                       />
+                      <div className="flex items-center gap-1">
+                        <Inp
+                          aria-label={`مكافأة ${e.name}`}
+                          type="number"
+                          min="0"
+                          className="w-24"
+                          placeholder="مكافأة"
+                          defaultValue={r?.bonus ? String(r.bonus) : ""}
+                          key={"b" + e.id + m + (r ? "r" : "")}
+                          onBlur={(ev) => {
+                            const v = +ev.target.value || 0;
+                            if (r && v !== (r.bonus || 0)) put(e.id, { bonus: v });
+                          }}
+                        />
+                        {r && !r.bonus && suggest(e, r.score) > 0 ? (
+                          <button type="button" className="rounded-lg bg-muted px-2 py-1 text-[11px] text-primary hover:bg-black/10" onClick={() => put(e.id, { bonus: suggest(e, r.score) })}>
+                            اقتراح {suggest(e, r.score)}
+                          </button>
+                        ) : null}
+                      </div>
                       <span className="text-xs text-muted-foreground" title="متوسط آخر 6 أشهر">
                         {av !== null ? `متوسط 6 أشهر: ${av} ★` : ""}
                       </span>
