@@ -8,12 +8,12 @@ import { useStore } from "@/lib/store";
 import { Inp, PageTitle, Tag } from "../ui";
 import { cn } from "@/lib/utils";
 
-type Geo = { branch: string; lat: number | null; lng: number | null; radius_m: number; app_punch: boolean };
+type Geo = { branch: string; lat: number | null; lng: number | null; radius_m: number; app_punch: boolean; window_before: number; window_after: number };
 type Key = { emp_id: string; device: string; created_at: string };
 type AppPunch = { id: string; emp_id: string; at: string; local_ts: string; distance: number | null; accuracy: number | null; ok: boolean; reason: string; cancelled: boolean; kind: string | null; device: string | null };
 const KIND: Record<string, string> = { in: "دخول", out: "خروج", break_start: "بداية استراحة", break_end: "نهاية استراحة" };
 const T = (t: string) => (supabase.from as any)(t);
-const REASON: Record<string, string> = { OUTSIDE: "خارج الفرع", LOW_ACCURACY: "إشارة موقع ضعيفة" };
+const REASON: Record<string, string> = { OUTSIDE: "خارج الفرع", LOW_ACCURACY: "إشارة موقع ضعيفة", WINDOW_BEFORE: "قبل فترة البصمة", WINDOW_AFTER: "بعد فترة البصمة", WINDOW_NONE: "بدون دوام" };
 
 /** Extracts coordinates from a pasted Google Maps link or "lat, lng" text. */
 export function parseLatLng(s: string): [number, number] | null {
@@ -40,7 +40,7 @@ export function AppPunch() {
 
   const load = useCallback(async () => {
     const [g, k, l] = await Promise.all([
-      T("branch_geo").select("branch,lat,lng,radius_m,app_punch"),
+      T("branch_geo").select("branch,lat,lng,radius_m,app_punch,window_before,window_after"),
       T("punch_keys").select("emp_id,device,created_at"),
       T("app_punches").select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled,kind,device").order("at", { ascending: false }).limit(150),
     ]);
@@ -53,7 +53,7 @@ export function AppPunch() {
     load();
   }, [load]);
 
-  const cur = (b: string): Geo => geo[b] || { branch: b, lat: null, lng: null, radius_m: 100, app_punch: false };
+  const cur = (b: string): Geo => geo[b] || { branch: b, lat: null, lng: null, radius_m: 100, app_punch: false, window_before: 60, window_after: 120 };
   async function save(b: string, patch: Partial<Geo>) {
     const row = { ...cur(b), ...patch, updated_at: new Date().toISOString() };
     if (row.app_punch && (row.lat == null || row.lng == null)) return void toast.error("حدّد موقع الفرع أولاً");
@@ -132,6 +132,22 @@ export function AppPunch() {
                   onBlur={(e) => { const v = Math.max(20, Math.min(2000, +e.target.value || 100)); if (v !== g.radius_m) save(b, { radius_m: v }); }} />
                 متر
               </label>
+              <div className="rounded-xl bg-muted/60 p-3 text-sm">
+                <div className="mb-2 font-semibold text-primary">فترة البصمة</div>
+                <label className="mb-2 flex items-center gap-2">
+                  تفتح قبل بداية الدوام بـ
+                  <Inp aria-label="دقائق قبل الدوام" type="number" min={0} max={180} className="w-20" defaultValue={g.window_before} key={b + "wb" + g.window_before}
+                    onBlur={(e) => { const v = Math.max(0, Math.min(180, Math.round(+e.target.value || 0))); if (v !== g.window_before) save(b, { window_before: v }); }} />
+                  دقيقة
+                </label>
+                <label className="flex items-center gap-2">
+                  وتقفل بعد نهاية الدوام بـ
+                  <Inp aria-label="دقائق بعد الدوام" type="number" min={0} max={300} className="w-20" defaultValue={g.window_after} key={b + "wa" + g.window_after}
+                    onBlur={(e) => { const v = Math.max(0, Math.min(300, Math.round(+e.target.value || 0))); if (v !== g.window_after) save(b, { window_after: v }); }} />
+                  دقيقة
+                </label>
+                <p className="mt-2 text-xs text-muted-foreground">خارج هالفترة التطبيق يرفض البصمة. الموظف اللي نسي يبصم تعدّل له أنت من الحضور.</p>
+              </div>
             </section>
           );
         })}
