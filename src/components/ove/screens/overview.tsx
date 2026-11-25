@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, Clock, FileText, Fingerprin
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
-import { TODAY, monthRows, lastAttDate, dstat, cstat, needsHC, needsIQ, diffDays, fmtM, uid, coverOf } from '@/lib/engine';
+import { TODAY, mins, monthRows, lastAttDate, dstat, cstat, needsHC, needsIQ, diffDays, fmtM, uid, coverOf } from '@/lib/engine';
 import { change, healthAlert, iqamaAlert, summarize } from '@/lib/hr';
 import { PageTitle, Kpi, Tag, Empty, Modal, F, Inp, Bar } from '../ui';
 import { Table, Exports, Edit, Submit } from './shared';
@@ -27,7 +27,11 @@ export function Dashboard() {
   const active = s.emps.filter((e: any) => e.status !== 'inactive');
   const present = today.filter((r: any) => !r.absent).length;
   const late = today.filter((r: any) => r.over > 0).length;
-  const absentToday = today.filter((r: any) => r.absent && r.needs);
+  // Someone is only "absent" once their shift has actually started (plus the grace time); before that they are just upcoming.
+  const nowM = new Date().getHours() * 60 + new Date().getMinutes(), graceM = Number(s.cfg.grace) || 15;
+  const noPunch = today.filter((r: any) => r.absent && r.needs);
+  const absentToday = noPunch.filter((r: any) => !r.sh || mins(r.sh.in) + graceM <= nowM);
+  const notStarted = noPunch.filter((r: any) => !absentToday.includes(r));
   const absent = absentToday.length;
   const scheduled = (s.cfg.branches as string[]).reduce((n, b) => { const c = coverOf(b, TODAY); return n + c.am + c.pm; }, 0);
   const hour = new Date().getHours();
@@ -66,6 +70,11 @@ export function Dashboard() {
         <h2 className="mb-1 flex items-center gap-2 font-bold text-primary"><UserX className="size-5 text-st-red" />غياب اليوم <span className="rounded-full bg-st-red/10 px-2 text-xs text-st-red">{absentToday.length}</span></h2>
         <p className="mb-2 text-xs text-muted-foreground">عندهم دوام اليوم وما لهم بصمة. راجعهم أو سجّل لهم إجازة.</p>
         <ShortList empty="" items={absentToday.map((r: any) => ({ key: r.e.id, emp: r.e.id, title: r.e.name, sub: r.e.branch || r.e.cat || '', tag: <Tag c="t-r">بدون بصمة</Tag> }))} />
+        {notStarted.length ? <p className="mt-3 text-xs text-muted-foreground">لم يبدأ دوامهم بعد ({notStarted.length}): {notStarted.map((r: any) => `${r.e.name} ${r.sh?.in || ''}`).join('، ')}</p> : null}
+      </section>
+    ) : notStarted.length && todayIn ? (
+      <section className="card-soft mt-4">
+        <p className="text-sm text-muted-foreground">لا غياب حتى الآن. لم يبدأ دوام: {notStarted.map((r: any) => `${r.e.name} ${r.sh?.in || ''}`).join('، ')}</p>
       </section>
     ) : null}
     <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
