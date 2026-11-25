@@ -1,14 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useEffect, useState } from "react";
-import { BadgeCheck, Banknote, FileSpreadsheet, FileText, RotateCcw, Wallet } from "lucide-react";
+import { BadgeCheck, Banknote, FileSpreadsheet, FileText, Pencil, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useStore } from "@/lib/store";
 import { TODAY, monthRows } from "@/lib/engine";
-import { summarize } from "@/lib/hr";
+import { change, summarize } from "@/lib/hr";
 import { downloadSchedulePdf, isTestEmployee, scheduleHtml } from "@/lib/schedule-pdf";
-import { PageTitle, Bar, Inp, Sel, Tag, Modal } from "../ui";
+import { PageTitle, Bar, Inp, Sel, Tag, Modal, F, Grid } from "../ui";
 import { Table, Exports } from "./shared";
 import { suggestPenalties } from "@/lib/penalties";
 import { downloadAccountantBook, downloadBankFile, ibanOk } from "@/lib/bank";
@@ -85,6 +85,29 @@ export function payrollLine(e: any, absences: number, advance: number, penalties
   };
 }
 
+/** Manual per-employee, per-month overrides ("تعديل"). Only the fields the owner changed are stored, so everything
+ *  else keeps following the automatic calculation. `net` and `otherDed` are optional extras. */
+export type PayAdj = Partial<{
+  basic: number; housing: number; transport: number; other: number; absences: number; absenceDed: number;
+  advance: number; penalties: number; gosi: number; otherDed: number; net: number; note: string;
+}>;
+export const ADJ_FIELDS: [keyof PayAdj, string][] = [
+  ["basic", "الأساسي"], ["housing", "السكن"], ["transport", "النقل"], ["other", "أخرى (بدلات / مكافآت)"],
+  ["absences", "أيام الغياب"], ["absenceDed", "خصم الغياب"], ["advance", "قسط السلفة"],
+  ["penalties", "الجزاءات"], ["gosi", "التأمينات"], ["otherDed", "خصم آخر"],
+];
+export function applyAdj(base: ReturnType<typeof payrollLine>, ov: PayAdj | undefined) {
+  const o = ov || {};
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const basic = o.basic ?? base.basic, housing = o.housing ?? base.housing, transport = o.transport ?? base.transport, other = o.other ?? base.other;
+  const gross = r2(basic + housing + transport + other);
+  const absences = o.absences ?? base.absences;
+  const absenceDed = o.absenceDed ?? (o.absences != null || o.basic != null || o.housing != null || o.transport != null || o.other != null ? r2((gross / 30) * absences) : base.absenceDed);
+  const advance = o.advance ?? base.advance, penalties = o.penalties ?? base.penalties, gosi = o.gosi ?? base.gosi, otherDed = o.otherDed ?? 0;
+  const net = o.net ?? r2(gross - absenceDed - advance - penalties - gosi - otherDed);
+  return { basic, housing, transport, other, gross, absences, absenceDed, advance, penalties, gosi, otherDed, net, adj: Object.keys(o).length > 0, note: o.note || "" };
+}
+
 export function Payroll() {
   const s = useStore();
   const [month, setMonth] = useState(TODAY.slice(0, 7));
@@ -98,6 +121,8 @@ export function Payroll() {
   const [confirm, setConfirm] = useState<"" | "pay" | "reopen">("");
   const [checked, setChecked] = useState(false);
   const [bonus, setBonus] = useState<Record<string, number>>({});
+  const [editId, setEditId] = useState<string>("");
+  const [form, setForm] = useState<Record<string, string>>({});
 
   useEffect(() => {
     (supabase.from as any)("advance_requests")
@@ -149,16 +174,52 @@ export function Payroll() {
       .filter((p) => p.emp_id === id && p.status === "approved")
       .reduce((t, p) => t + +p.amount, 0);
   const absOf = (id: string) => (sums.find((x: any) => x.e.id === id) as any)?.absent || 0;
-  const lineOf = (e: any) => ({
-    e,
-    bonus: bonus[e.id] || 0,
-    ...payrollLine(
+  const adjOf = (id: string): PayAdj | undefined => (s.cfg.payAdj || {})[month]?.[id];
+  const autoOf = (e: any) =>
+    payrollLine(
       bonus[e.id] ? { ...e, otherAllow: num(e.otherAllow) + bonus[e.id]! } : e,
       absOf(e.id),
       advances.filter((a) => a.emp_id === e.id).reduce((t, a) => t + advanceInstallment(a, month), 0),
       penOf(e.id),
-    ),
-  });
+    );
+  const lineOf = (e: any) => ({ e, bonus: bonus[e.id] || 0, ...applyAdj(autoOf(e), adjOf(e.id)) });
+  function openEdit(e: any) {
+    if (run) return void toast.error("الشهر معتمد. أعد فتحه أولاً ثم عدّل.");
+    const cur: any = lineOf(e);
+    setForm({ ...Object.fromEntries(ADJ_FIELDS.map(([k]) => [k, String(cur[k] ?? 0)])), net: adjOf(e.id)?.net != null ? String(cur["net"]) : "", note: adjOf(e.id)?.note || "" });
+    setEditId(e.id);
+  }
+  async function saveAdj(reset = false) {
+    const e: any = allEmps.find((x: any) => x.id === editId);
+    if (!e) return;
+    const auto: any = applyAdj(autoOf(e), undefined);
+    const ov: PayAdj = {};
+    if (!reset) {
+      for (const [k] of ADJ_FIELDS) {
+        const v = form[k as string];
+        if (v !== "" && v != null && Number.isFinite(+v) && Math.round(+v * 100) !== Math.round((auto[k] ?? 0) * 100)) (ov as any)[k] = Math.round(+v * 100) / 100;
+      }
+      if (form["net"] !== "" && form["net"] != null && Number.isFinite(+form["net"]!)) ov.net = Math.round(+form["net"]! * 100) / 100;
+      if (form["note"]?.trim()) ov.note = form["note"].trim();
+    }
+    const had = !!adjOf(editId);
+    setBusy(true);
+    try {
+      await change(reset ? "إلغاء تعديل راتب" : "تعديل راتب", `${e.name} · ${month}`, () => {
+        const all = { ...(s.cfg.payAdj || {}) };
+        const m = { ...(all[month] || {}) };
+        if (Object.keys(ov).length) m[editId] = ov; else delete m[editId];
+        if (Object.keys(m).length) all[month] = m; else delete all[month];
+        s.cfg.payAdj = all;
+      });
+      toast.success(reset || (!had && !Object.keys(ov).length) ? "عاد الراتب للحساب التلقائي." : "تم حفظ التعديل.");
+      setEditId("");
+    } catch {
+      toast.error("تعذّر حفظ التعديل.");
+    } finally {
+      setBusy(false);
+    }
+  }
   // Once a month is paid, the stored payslips (what employees see) are shown instead of a live calculation.
   const paidLines = run
     ? slips
@@ -176,6 +237,9 @@ export function Payroll() {
             advance: +p.advance,
             penalties: +p.penalties,
             gosi: +((p as any).details?.gosi || 0),
+            otherDed: +((p as any).details?.other_ded || 0),
+            adj: !!(p as any).details?.adjusted,
+            note: (p as any).details?.note || "",
             net: +p.net,
           };
         })
@@ -200,7 +264,7 @@ export function Payroll() {
         advance: l.advance,
         penalties: l.penalties,
         net: l.net,
-        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "", gosi: l.gosi, bonus: l.bonus || 0 },
+        details: { name: l.e.name, branch: l.e.branch || l.e.cat || "", gosi: l.gosi, bonus: l.bonus || 0, other_ded: l.otherDed || 0, adjusted: !!l.adj, note: l.note || "" },
       }));
       const { data, error } = await (supabase.rpc as any)("hr_close_payroll", { p_month: month, p_rows: rows, p_note: "" });
       if (error) throw error;
@@ -275,6 +339,7 @@ export function Payroll() {
     "قسط السلفة",
     "الجزاءات",
     "التأمينات",
+    "خصم آخر",
     "الصافي",
   ];
   const cells = (l: any) => [
@@ -289,6 +354,7 @@ export function Payroll() {
     sar(l.advance),
     sar(l.penalties),
     sar(l.gosi || 0),
+    sar(l.otherDed || 0),
     sar(l.net),
   ];
   const exportRows = [
@@ -420,32 +486,64 @@ export function Payroll() {
           إعادة فتح الشهر
         </Button>
       </Modal>
+      <Modal title={`تعديل راتب ${(allEmps.find((x: any) => x.id === editId) as any)?.name || ""} · ${month}`} open={!!editId} onClose={() => setEditId("")}>
+        <div className="space-y-4 text-sm">
+          <p className="text-muted-foreground">عدّل أي رقم تريده. الصافي يُحسب تلقائياً من الأرقام، أو اكتب صافياً يدوياً في الخانة الأخيرة. ما لا تغيّره يبقى تلقائياً.</p>
+          <Grid>
+            {ADJ_FIELDS.map(([k, label]) => (
+              <F key={k} label={label}>
+                <Inp type="number" step="0.01" min="0" inputMode="decimal" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+              </F>
+            ))}
+            <F label="الصافي يدوياً (اتركه فارغاً للحساب التلقائي)" wide>
+              <Inp type="number" step="0.01" inputMode="decimal" value={form["net"] ?? ""} onChange={(e) => setForm({ ...form, net: e.target.value })} />
+            </F>
+            <F label="ملاحظة (اختياري)" wide>
+              <Inp value={form["note"] ?? ""} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            </F>
+          </Grid>
+          <div className="flex gap-2">
+            <Button className="flex-1" disabled={busy} onClick={() => saveAdj(false)}>{busy ? "جاري الحفظ…" : "حفظ التعديل"}</Button>
+            {adjOf(editId) ? <Button variant="outline" disabled={busy} onClick={() => saveAdj(true)}>رجوع للتلقائي</Button> : null}
+          </div>
+        </div>
+      </Modal>
       {missing ? (
         <p className="mt-3 text-sm text-st-orange">
           {missing} موظف بدون راتب مسجل. أضف الراتب والبدلات من نموذج الموظف (الموظفون ← تعديل).
         </p>
       ) : null}
       <div className="mt-4">
-        <Table cards={false} heads={heads} empty={!lines.length}>
+        <Table cards={false} heads={[...heads, "تعديل"]} empty={!lines.length}>
           {lines.map((l: any) => (
             <tr key={l.e.id}>
-              <td className="font-semibold whitespace-nowrap">{l.e.name}</td>
+              <td className="font-semibold whitespace-nowrap">
+                {l.e.name}
+                {l.adj ? <span title={l.note || "معدّل يدوياً"} className="ms-1 rounded-full bg-st-orange-soft px-1.5 text-[10px] font-bold text-st-orange">معدّل</span> : null}
+              </td>
               {cells(l).map((t, i) => (
                 <td
                   key={i}
-                  className={i === 11 ? "font-bold" : i >= 7 && i <= 10 ? "text-st-red" : undefined}
+                  className={i === 12 ? "font-bold" : i >= 7 && i <= 11 ? "text-st-red" : undefined}
                 >
                   {t}
                 </td>
               ))}
+              <td>
+                <Button variant="outline" size="sm" onClick={() => openEdit(l.e)} aria-label="تعديل">
+                  <Pencil />
+                  تعديل
+                </Button>
+              </td>
             </tr>
           ))}
           <tr>
             <td className="font-bold">الإجمالي</td>
-            <td colSpan={11} />
+            <td colSpan={12} />
             <td className="font-bold">
               <Tag c="t-g">{sar(total)}</Tag>
             </td>
+            <td />
           </tr>
         </Table>
       </div>
