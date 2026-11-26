@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,11 @@ export function AdvanceRequests() {
     .reduce((t, r) => t + Number(r.amount), 0);
 
   async function decide(r: Adv, approve: boolean) {
-    const note = approve
-      ? (window.prompt("ملاحظة للموظف (اختياري)، مثل: تُخصم من راتب ديسمبر ويناير") ?? null)
-      : (window.prompt("سبب الرفض (اختياري)") ?? null);
+    const note = await askNote({
+      title: approve ? "الموافقة على السلفة" : "رفض السلفة",
+      hint: approve ? "مثال: تُخصم من راتب ديسمبر ويناير" : "اذكر السبب ليصل الموظف مع الإشعار.",
+      approve,
+    });
     if (note === null) return;
     setBusy(r.id);
     try {

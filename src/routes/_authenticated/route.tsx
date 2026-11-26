@@ -9,6 +9,7 @@ import { ProfileHost, SearchButton, SearchPalette } from "@/components/ove/scree
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { initReadOnly } from "@/lib/readonly";
+import { NoteHost } from "@/components/ove/note-dialog";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -64,6 +65,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen pb-28 md:pb-10 md:ps-64">
+      <NoteHost />
       {readOnly && <div className="bg-gold/15 px-4 py-1.5 text-center text-xs font-medium text-foreground">وضع المشاهدة — يمكنك الاطلاع على كل شيء بدون تعديل</div>}
       {/* Desktop sidebar (start side = right in RTL) */}
       <aside className="hero-forest fixed inset-y-0 start-0 z-40 hidden w-64 flex-col p-4 md:flex">

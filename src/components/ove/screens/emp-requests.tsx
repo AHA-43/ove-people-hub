@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useCallback, useEffect, useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, Clock, FileSignature, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,8 @@ export function PermissionRequests() {
   const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
 
   async function decide(r: Perm, approve: boolean) {
-    const note = approve ? "" : (window.prompt("سبب الرفض (اختياري)") ?? "");
+    const note = await askNote({ title: approve ? "الموافقة على الاستئذان" : "رفض الاستئذان", approve });
+    if (note === null) return;
     setBusy(r.id);
     try {
       if (approve) {
@@ -200,7 +202,8 @@ export function LetterRequests() {
     }
   }
   async function reject(l: Letter) {
-    const note = window.prompt("سبب الرفض (يظهر للموظف)") ?? "";
+    const note = await askNote({ title: "رفض طلب الخطاب", hint: "السبب يظهر للموظف.", approve: false });
+    if (note === null) return;
     const { error } = await t("letter_requests").update({ status: "rejected", decision_note: note.slice(0, 300) }).eq("id", l.id);
     if (error) toast.error("تعذّر الحفظ");
     await load();
@@ -265,7 +268,8 @@ export function PunchRequests() {
   const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
 
   async function decide(r: PunchReq, approve: boolean) {
-    const note = approve ? "" : (window.prompt("سبب الرفض (اختياري)") ?? "");
+    const note = await askNote({ title: approve ? "اعتماد البصمة اليدوية" : "رفض البصمة اليدوية", approve });
+    if (note === null) return;
     setBusy(r.id);
     try {
       const { error } = await (supabase.rpc as any)("hr_decide_punch_request", { p_id: r.id, p_ok: approve, p_note: note.slice(0, 300) });
@@ -330,7 +334,7 @@ export function OtherRequests() {
   const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
 
   async function decide(r: OtherReq, approve: boolean) {
-    const note = window.prompt(approve ? "ملاحظة للموظف (اختياري)" : "سبب الرفض أو ردك على الموظف (اختياري)") ?? null;
+    const note = await askNote({ title: approve ? "الموافقة على الطلب" : "رفض الطلب أو الرد عليه", hint: "تصل ملاحظتك للموظف مع الإشعار.", approve });
     if (note === null) return; // cancelled
     setBusy(r.id);
     try {

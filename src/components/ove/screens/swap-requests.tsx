@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,8 @@ export function SwapRequests() {
   }
 
   async function reject(r: Swap) {
-    const note = window.prompt("سبب الرفض (اختياري)") || "";
+    const note = await askNote({ title: "رفض تبديل الدوام", approve: false });
+    if (note === null) return;
     setBusy(r.id);
     try {
       if (await setStatus(r.id, "rejected", note)) toast.success("تم رفض الطلب وإشعار الموظف");
