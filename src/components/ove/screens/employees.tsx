@@ -86,6 +86,12 @@ export function Employees() {
       toast.error("أدخل بداية ونهاية الدوام");
       return;
     }
+    for (const [k, v] of Object.entries((e.dow || {}) as Record<string, { in?: string; out?: string }>)) {
+      if (!v.in || !v.out) {
+        toast.error(`أدخل بداية ونهاية الدوام ليوم ${DAYS[+k]}`);
+        return;
+      }
+    }
     if (e.start && e.end && e.end < e.start) {
       toast.error("نهاية العقد قبل البداية");
       return;
@@ -340,6 +346,29 @@ export function Employees() {
                   onChange={(e) => set("shiftOut", e.target.value)}
                 />
               </F>
+              <div className="sm:col-span-2 rounded-2xl border border-black/5 bg-muted/40 p-3">
+                <div className="mb-1 text-sm font-semibold text-primary">دوام خاص بأيام معينة (اختياري)</div>
+                <p className="mb-2 text-xs text-muted-foreground">اتركه فارغًا لليوم الذي يتبع الدوام العام. مثال: الجمعة 11:30 ← 23:30 أو الخميس 17:00 ← 01:00.</p>
+                <div className="grid gap-2">
+                  {DAYS.map((d: string, i: number) => {
+                    const c = (draft.dow || {})[i] || {};
+                    const setDay = (k: "in" | "out", v: string) => {
+                      const dow = { ...(draft.dow || {}) };
+                      const nx = { ...(dow[i] || {}), [k]: v };
+                      if (!nx.in && !nx.out) delete dow[i];
+                      else dow[i] = nx;
+                      set("dow", dow);
+                    };
+                    return (
+                      <div key={d} className="grid grid-cols-[4.5rem_1fr_1fr] items-center gap-2 text-sm">
+                        <span className="font-medium">{d}</span>
+                        <Inp type="time" aria-label={`${d} بداية`} value={c.in || ""} onChange={(e) => setDay("in", e.target.value)} />
+                        <Inp type="time" aria-label={`${d} نهاية`} value={c.out || ""} onChange={(e) => setDay("out", e.target.value)} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
               <F label="الراحة الأسبوعية">
                 <Sel
                   value={draft.restDay ?? ""}
