@@ -13,6 +13,8 @@ import { Table, Exports } from "./shared";
 import { suggestPenalties } from "@/lib/penalties";
 import { downloadAccountantBook, downloadBankFile, ibanOk } from "@/lib/bank";
 import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-panel";
+import { PayrollNextSteps, PayrollReadiness, type ReadyItem } from "./payroll-ready";
+import { usePending } from "./pending-banner";
 
 type Adv = {
   emp_id: string;
@@ -121,6 +123,9 @@ export function Payroll() {
   const [confirm, setConfirm] = useState<"" | "pay" | "reopen">("");
   const [checked, setChecked] = useState(false);
   const [bonus, setBonus] = useState<Record<string, number>>({});
+  const [ignoreAll, setIgnoreAll] = useState(false);
+  const [prev, setPrev] = useState<Record<string, number>>({});
+  const pend = usePending();
   const [editId, setEditId] = useState<string>("");
   const [form, setForm] = useState<Record<string, string>>({});
 
@@ -144,6 +149,16 @@ export function Payroll() {
     return () => {
       alive = false;
     };
+  }, [month, tick]);
+  useEffect(() => {
+    const [y, m] = month.split("-").map(Number);
+    const pm = m === 1 ? `${y! - 1}-12` : `${y}-${String(m! - 1).padStart(2, "0")}`;
+    (supabase.from as any)("payslips")
+      .select("emp_id,net")
+      .eq("month", pm)
+      .then(({ data, error }: { data: { emp_id: string; net: number | string }[] | null; error: unknown }) =>
+        setPrev(error ? {} : Object.fromEntries((data || []).map((r) => [r.emp_id, +r.net]))),
+      );
   }, [month, tick]);
   useEffect(() => {
     (supabase.from as any)("emp_ratings")
@@ -363,6 +378,45 @@ export function Payroll() {
     ["الإجمالي", "", "", "", "", "", "", "", "", "", "", "", "", sar(total)],
   ];
 
+  // ---- readiness: everything to look at before approving ----
+  const doneKeys = new Set(decided.map((p) => `${p.emp_id}|${p.d}|${p.item}`));
+  const openSugg = suggestions.filter((x: any) => !doneKeys.has(x.key));
+  const live = (toPay as any[]);
+  const names = (l: any[], n = 5) => l.slice(0, n).map((x) => x.e.name).join("، ") + (l.length > n ? ` +${l.length - n}` : "");
+  const noSalary = allEmps.map(lineOf).filter((l: any) => !l.gross);
+  const noIban = live.filter((l) => l.net > 0 && !ibanOk(l.e.iban));
+  const absentL = live.filter((l) => l.absences > 0);
+  const changed = live.filter((l) => prev[l.e.id] != null && Math.abs(l.net - prev[l.e.id]!) >= Math.max(300, prev[l.e.id]! * 0.15));
+  const newcomers = live.filter((l) => prev[l.e.id] == null && Object.keys(prev).length > 0);
+  const pendingN = pend.leave + pend.adv + pend.perm + pend.punch + pend.swap + pend.other + pend.letter;
+  const prevTotal = Object.keys(prev).length ? Object.values(prev).reduce((t, v) => t + v, 0) : null;
+  const readyItems: ReadyItem[] = [
+    { key: "pend", ok: !pendingN, blocking: true, title: `${pendingN} طلب ينتظر قرارك`, detail: "إجازات وسلف واستئذانات وبصمات يدوية تؤثر على الراتب", action: { label: "افتح الطلبات", to: "/inbox" } },
+    { key: "pen", ok: !openSugg.length, blocking: true, title: `${openSugg.length} جزاء مقترح لم تقرر فيه`, detail: "اعتمد ما تريد خصمه، وتجاهل الباقي دفعة واحدة", action: { label: "تجاهل الكل", onClick: () => setIgnoreAll(true) } },
+    { key: "sal", ok: !noSalary.length, blocking: true, title: `${noSalary.length} موظف بدون راتب مسجّل`, detail: names(noSalary), action: { label: "افتح الموظفين", to: "/employees" } },
+    { key: "iban", ok: !noIban.length, blocking: false, title: `${noIban.length} موظف بدون آيبان صحيح`, detail: `لن يدخلوا ملف البنك: ${names(noIban)}`, action: { label: "افتح الموظفين", to: "/employees" } },
+    { key: "abs", ok: !absentL.length, blocking: false, title: `${absentL.length} موظف عليهم خصم غياب`, detail: absentL.slice(0, 6).map((l: any) => `${l.e.name} (${l.absences} يوم)`).join("، "), action: { label: "راجع الحضور", to: "/attendance" } },
+    { key: "chg", ok: !changed.length, blocking: false, title: `${changed.length} راتب تغيّر كثيرًا عن الشهر الماضي`, detail: changed.slice(0, 5).map((l: any) => `${l.e.name}: ${sar(prev[l.e.id]!)} ← ${sar(l.net)}`).join(" · ") },
+    { key: "new", ok: !newcomers.length, blocking: false, title: `${newcomers.length} موظف جديد هذا الشهر (لا قسيمة سابقة)`, detail: names(newcomers) },
+  ];
+  async function ignoreAllSuggestions() {
+    setBusy(true);
+    try {
+      const rows = openSugg.map((x: any) => ({ emp_id: x.e.id, month, d: x.d, item: x.item, step: x.step, code: x.code, offence: x.offence, penalty: x.penalty, amount: 0, status: "rejected", note: "" }));
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await penaltiesTable().insert(rows.slice(i, i + 200));
+        if (error) throw error;
+      }
+      toast.success(`تم تجاهل ${rows.length} مقترح. الجزاءات المعتمدة سابقًا بقيت كما هي.`);
+      setIgnoreAll(false);
+      setTick((t) => t + 1);
+    } catch {
+      toast.error("تعذّر الحفظ.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <PageTitle sub="الراتب − خصم الغياب − قسط السلفة − الجزاءات − التأمينات (9.75% للسعوديين) = الصافي">
@@ -424,6 +478,7 @@ export function Payroll() {
       {Object.keys(bonus).length ? (
         <p className="mt-2 text-xs text-muted-foreground">يشمل مكافآت التقييم لهذا الشهر ({Object.keys(bonus).length} موظف) ضمن «أخرى».</p>
       ) : null}
+      {!run ? <PayrollReadiness items={readyItems} total={toPayTotal} count={toPay.length} prevTotal={prevTotal} /> : null}
       {run ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-st-green/25 bg-st-green-soft px-4 py-3 text-st-green">
           <BadgeCheck className="size-5 shrink-0" />
@@ -454,6 +509,13 @@ export function Payroll() {
           </Button>
         </div>
       )}
+      {run ? <PayrollNextSteps onBank={sendToBank} onBook={accountantBook} busy={busy} /> : null}
+      <Modal title="تجاهل كل المقترحات" open={ignoreAll} onClose={() => setIgnoreAll(false)}>
+        <p className="text-sm text-muted-foreground">سيتم تجاهل {openSugg.length} جزاء مقترح لهذا الشهر فلا يُخصم شيء منها. الجزاءات التي اعتمدتها سابقًا لا تتأثر.</p>
+        <Button className="mt-4 w-full" disabled={busy} onClick={ignoreAllSuggestions}>
+          {busy ? "جاري الحفظ…" : "تأكيد التجاهل"}
+        </Button>
+      </Modal>
       <Modal title={`اعتماد وصرف رواتب ${month}`} open={confirm === "pay"} onClose={() => setConfirm("")}>
         <div className="space-y-4 text-sm">
           <div className="grid grid-cols-2 gap-3">
