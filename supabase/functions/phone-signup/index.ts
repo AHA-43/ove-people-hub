@@ -47,10 +47,16 @@ Deno.serve(async (req) => {
   if (!ownerIds.length) return json({ error: "INVALID_CODE" }, 400);
   const { data: emps } = await admin
     .from("employees")
-    .select("owner_id,id,phone,status")
+    .select("owner_id,id,phone,status,extra")
     .in("owner_id", ownerIds);
+  // An employee can have extra numbers (extra.altPhones, comma separated) besides the main one.
+  const phonesOf = (e: { phone: string; extra?: { altPhones?: unknown } | null }) => {
+    const alt = e.extra?.altPhones;
+    const list = Array.isArray(alt) ? alt.map(String) : String(alt ?? "").split(/[,،;\s]+/);
+    return [e.phone, ...list].filter((x) => x && String(x).trim()).map(digitsOf);
+  };
   const emp = (emps || []).find(
-    (e: { phone: string; status: string }) => e.status !== "inactive" && digitsOf(e.phone) === digits,
+    (e: { phone: string; status: string; extra?: { altPhones?: unknown } | null }) => e.status !== "inactive" && phonesOf(e).includes(digits),
   ) as { owner_id: string; id: string } | undefined;
   if (!emp) return json({ error: "INVALID_CODE" }, 400);
 
