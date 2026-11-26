@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,8 @@ export function LeaveRequests() {
   const nameOf = (id: string) => s.emps.find((e: any) => e.id === id)?.name || id;
 
   async function decide(r: Req, approve: boolean) {
+    const note = await askNote({ title: approve ? "اعتماد طلب الإجازة" : "رفض طلب الإجازة", approve });
+    if (note === null) return;
     setBusy(r.id);
     try {
       if (approve) {
@@ -85,7 +88,6 @@ export function LeaveRequests() {
         );
         if (!ok) return;
       }
-      const note = approve ? "" : window.prompt("سبب الرفض (اختياري)") || "";
       const { error } = await table()
         .update({ status: approve ? "approved" : "rejected", decision_note: note })
         .eq("id", r.id);

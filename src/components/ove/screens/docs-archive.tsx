@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useCallback, useEffect, useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, Eye, FileText, FolderOpen, ImageIcon, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -150,7 +151,8 @@ export function PendingDocs() {
                 variant="outline"
                 disabled={busy === d.id}
                 onClick={async () => {
-                  const note = window.prompt("سبب الرفض (يظهر للموظف)") ?? "";
+                  const note = await askNote({ title: "رفض المستند", hint: "السبب يظهر للموظف.", approve: false });
+                  if (note === null) return;
                   setBusy(d.id);
                   try {
                     await decide(d, false, s, note.slice(0, 300));

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the shared HR store is untyped (engine port) */
 import { useState } from "react";
+import { askNote } from "../note-dialog";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export function PenaltiesPanel({
   }
 
   async function decide(x: Suggestion, approve: boolean) {
-    const note = approve ? window.prompt("ملاحظة للموظف (اختياري)") : "";
+    const note = approve ? await askNote({ title: "اعتماد الجزاء", hint: "تصل ملاحظتك للموظف مع الإشعار.", approve: true }) : "";
     if (note === null) return;
     setBusy(x.key);
     try {
