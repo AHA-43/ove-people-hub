@@ -68,6 +68,7 @@ export function Schedule() {
   const [busy, setBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [copy, setCopy] = useState(false);
+  const [range, setRange] = useState<any>(null);
   const [src, setSrc] = useState(addD(wkStart(date), -7));
   const ws = wkStart(date);
   const days: string[] =
@@ -164,6 +165,13 @@ export function Schedule() {
         <Button className="mt-3" variant="outline" onClick={() => setCopy(true)}>
           <Copy />
           نسخ أسبوع
+        </Button>
+        <Button
+          className="mt-3"
+          variant="outline"
+          onClick={() => setRange({ e: "", from: date, to: date, t: "shift", in: "", out: "", note: "", skipRest: true })}
+        >
+          دوام لفترة
         </Button>
         <Button
           className="mt-3"
@@ -349,6 +357,70 @@ export function Schedule() {
           <Tag c="t-g">لا توجد تعارضات</Tag>
         )}
       </section>
+      <Modal title="دوام لفترة (أيام متتالية)" open={!!range} onClose={() => setRange(null)}>
+        {range && (
+          <form
+            className="space-y-4"
+            onSubmit={async (ev) => {
+              ev.preventDefault();
+              if (!range.e) return void toast.error("اختر الموظف");
+              if (range.to < range.from) return void toast.error("نهاية الفترة قبل بدايتها");
+              if (range.t === "shift" && (!range.in || !range.out)) return void toast.error("أدخل بداية ونهاية الدوام");
+              const emp: any = s.emps.find((e: any) => e.id === range.e);
+              const days: string[] = [];
+              for (let d = range.from; d <= range.to && days.length < 62; d = addD(d, 1)) days.push(d);
+              const use = days.filter((d) => !(range.skipRest && range.t === "shift" && emp?.restDay !== "" && String(dd(d).getDay()) === String(emp?.restDay)));
+              if (!guardDates(use)) return;
+              setBusy(true);
+              const ok = await change("تعديل جدول لفترة", `${emp?.name} · ${range.from} — ${range.to} (${use.length} يوم)`, () => {
+                for (const d of use) {
+                  s.roster[range.e + "|" + d] = {
+                    t: range.t,
+                    in: range.t === "shift" ? range.in : "",
+                    out: range.t === "shift" ? range.out : "",
+                    br: emp?.branch || "",
+                    note: range.note,
+                  };
+                }
+              });
+              setBusy(false);
+              if (ok) {
+                toast.success(`تم تعديل ${use.length} يوم`);
+                setRange(null);
+              }
+            }}
+          >
+            <Grid>
+              <F label="الموظف" wide>
+                <Sel
+                  value={range.e}
+                  onChange={(e) => setRange({ ...range, e: e.target.value })}
+                  options={[["", "اختر…"], ...s.emps.filter((e: any) => e.status !== "inactive").map((e: any) => [e.id, e.name] as [string, string])]}
+                />
+              </F>
+              <F label="من يوم"><Inp type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></F>
+              <F label="إلى يوم"><Inp type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></F>
+              <F label="النوع">
+                <Sel value={range.t} onChange={(e) => setRange({ ...range, t: e.target.value })} options={[["shift", "دوام"], ["off", "راحة"], ["leave", "إجازة"]]} />
+              </F>
+              {range.t === "shift" ? (
+                <>
+                  <F label="بداية الدوام"><Inp type="time" value={range.in} onChange={(e) => setRange({ ...range, in: e.target.value })} /></F>
+                  <F label="نهاية الدوام"><Inp type="time" value={range.out} onChange={(e) => setRange({ ...range, out: e.target.value })} /></F>
+                </>
+              ) : null}
+              <F label="ملاحظة (اختياري)" wide><Inp value={range.note} onChange={(e) => setRange({ ...range, note: e.target.value })} /></F>
+            </Grid>
+            {range.t === "shift" ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={range.skipRest} onChange={(e) => setRange({ ...range, skipRest: e.target.checked })} />
+                تخطَّ يوم الراحة الأسبوعية للموظف
+              </label>
+            ) : null}
+            <Submit busy={busy} />
+          </form>
+        )}
+      </Modal>
       <Modal title="تعديل يوم الدوام" open={!!draft} onClose={() => setDraft(null)}>
         {draft && (
           <form
