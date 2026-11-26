@@ -98,6 +98,17 @@ async function fetchAll(table: string, order?: string): Promise<Row[]> {
 }
 
 export let loaded = false;
+export let loadedAt = 0;
+/** True when the screen holds changes that are not saved yet (used so a background refresh never throws them away). */
+export function hasUnsaved() {
+  if (!loaded) return false;
+  const next = snapshot(S);
+  return COLLS.some((c) => {
+    const a = shadow[c.table] || {}, b = next[c.table] || {};
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length !== kb.length || kb.some((k) => a[k] !== b[k]);
+  });
+}
 export async function loadAll() {
   refreshToday();
   const { data: u } = await supabase.auth.getUser();
@@ -126,6 +137,7 @@ export async function loadAll() {
   setS(st);
   shadow = snapshot(st);
   loaded = true;
+  loadedAt = Date.now();
   bump();
 }
 

@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } fro
 import { useEffect, useState } from "react";
 import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package, BarChart3, Star, Smartphone, Inbox } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { loadAll, loaded, useStore } from "@/lib/store";
+import { hasUnsaved, loadAll, loaded, loadedAt, useStore } from "@/lib/store";
 import { Logo } from "@/components/ove/ui";
 import { usePending } from "@/components/ove/screens/pending-banner";
 import { ProfileHost, SearchButton, SearchPalette } from "@/components/ove/screens/profile";
@@ -51,6 +51,17 @@ function Shell() {
   const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter + pending.punch + pending.other;
   const [readOnly, setRo] = useState(false);
   useEffect(() => { void initReadOnly().then(setRo); }, []);
+  // The data on screen can go stale (employees punch, requests arrive, the database is edited). When the page comes back into
+  // view after a while, reload it, unless there are unsaved changes, so a later save never overwrites newer data.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !loaded || Date.now() - loadedAt < 120_000 || hasUnsaved()) return;
+      loadAll().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, []);
   useEffect(() => { if (!loaded) loadAll().catch((e) => setErr(e?.message || "تعذّر تحميل البيانات")); }, []);
 
   async function signOut() {
