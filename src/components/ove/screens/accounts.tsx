@@ -184,6 +184,13 @@ export function InviteQueue() {
 export function AppAdoption() {
   const s = useStore();
   const acc = useAccounts();
+  // who accepted the privacy summary shown on first launch (recorded in app_consents)
+  const [agreed, setAgreed] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    (supabase.rpc as any)("hr_consents").then(({ data, error }: { data: { emp_id: string; kind: string }[] | null; error: unknown }) =>
+      setAgreed(error ? null : new Set((data || []).filter((r) => r.kind === "privacy").map((r) => r.emp_id))),
+    );
+  }, []);
   if (!acc) return null;
   const emps = s.emps.filter((e: any) => e.status !== "inactive" && !isTestEmployee(e.name));
   const signed = emps.filter((e: any) => acc.get(e.id)?.signed_up).length;
@@ -203,6 +210,11 @@ export function AppAdoption() {
             {push} فعّلوا الإشعارات
           </span>
         </div>
+        {agreed ? (
+          <div className="mt-1 text-xs text-muted-foreground">
+            {emps.filter((e: any) => agreed.has(e.id)).length} وافقوا على ملخص الخصوصية
+          </div>
+        ) : null}
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-gradient-to-l from-primary to-[#5e8b4e] transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
