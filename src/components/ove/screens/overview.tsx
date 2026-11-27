@@ -22,6 +22,8 @@ export function Dashboard() {
   const s = useStore(); const rows = monthRows(TODAY.slice(0,7)); const today = rows.filter((r: any) => r.d === TODAY);
   const hc = s.emps.filter((e: any) => needsHC(e) && healthAlert(e, diffDays(e.hcEnd || TODAY,TODAY)));
   const iq = s.emps.filter((e: any) => needsIQ(e) && iqamaAlert(e, diffDays(e.iqEnd || TODAY,TODAY)));
+  // Work permits (رخصة العمل) that end within 60 days or already ended, for active employees.
+  const permits = s.emps.filter((e: any) => e.status !== 'inactive' && e.workPermitEnd && diffDays(e.workPermitEnd, TODAY) <= 60);
   const contracts = s.emps.filter((e: any) => e.status !== 'inactive' && (cstat(e).d <= 60 || e.verify || !e.end && e.ctype !== 'غير محدد المدة'));
   const ranking = summarize(rows).filter(x => x.late > 0).sort((a,b) => b.late-a.late).slice(0,8);
   const active = s.emps.filter((e: any) => e.status !== 'inactive');
@@ -90,7 +92,7 @@ export function Dashboard() {
         <span className="ms-auto"><ReportButton month={pm} label="تحميل التقرير" /></span>
       </div>); })() : null}
     <OwnerPush />
-    <FollowUp hc={hc} iq={iq} contracts={contracts} />
+    <FollowUp hc={hc} iq={iq} permits={permits} contracts={contracts} />
     <AppAdoption />
     {!imported && <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-sage/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground"><Fingerprint className="size-5 text-sage" />لم تُستورد بصمات الشهر الحالي بعد.<Link to="/attendance" className="ms-auto font-semibold text-primary">استيراد الآن ←</Link></div>}
     <h2 className="mb-3 mt-8 text-lg font-bold text-primary">الفروع اليوم</h2>
@@ -251,13 +253,14 @@ function ShortList({ items, empty, first = 5 }: { items: Item[]; empty: string; 
 }
 
 /** What needs follow-up: documents expired or ending within 30 days, contracts ending within 30 days or to check. */
-function FollowUp({ hc, iq, contracts }: { hc: any[]; iq: any[]; contracts: any[] }) {
+function FollowUp({ hc, iq, permits, contracts }: { hc: any[]; iq: any[]; permits: any[]; contracts: any[] }) {
   const soon = (end: string) => !end || diffDays(end, TODAY) <= 30;
   const docs = [
     ...hc.filter((e) => soon(e.hcEnd)).map((e) => ({ e, type: 'الشهادة الصحية', end: e.hcEnd })),
     ...iq.filter((e) => soon(e.iqEnd)).map((e) => ({ e, type: 'الإقامة', end: e.iqEnd })),
+    ...permits.map((e) => ({ e, type: 'رخصة العمل', end: e.workPermitEnd })),
   ].sort((a, b) => (a.end || '') < (b.end || '') ? -1 : 1);
-  const later = hc.length + iq.length - docs.length;
+  const later = hc.length + iq.length + permits.length - docs.length;
   const cons = contracts.filter((e) => e.verify || cstat(e).d <= 30).sort((a, b) => cstat(a).d - cstat(b).d);
   if (!docs.length && !cons.length) return null;
   return (

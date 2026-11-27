@@ -522,6 +522,16 @@ export function Employees() {
                     </F>
                   </>
                 )}
+                {draft.nat !== "سعودي" && (
+                  <>
+                    <F label="رقم رخصة العمل (قوى)">
+                      <Inp value={draft.workPermitNo || ""} onChange={(e) => set("workPermitNo", e.target.value)} />
+                    </F>
+                    <F label="انتهاء رخصة العمل">
+                      <Inp type="date" value={draft.workPermitEnd || ""} onChange={(e) => set("workPermitEnd", e.target.value)} />
+                    </F>
+                  </>
+                )}
                 {needsIQ(draft) && (
                   <>
                     <F label="رقم الإقامة">
