@@ -15,6 +15,7 @@ import { downloadAccountantBook, downloadBankFile, ibanOk } from "@/lib/bank";
 import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-panel";
 import { PayrollNextSteps, PayrollReadiness, type ReadyItem } from "./payroll-ready";
 import { usePending } from "./pending-banner";
+import { overtimeMinutes, overtimePay } from "@/lib/overtime";
 
 type Adv = {
   emp_id: string;
@@ -388,6 +389,11 @@ export function Payroll() {
   const absentL = live.filter((l) => l.absences > 0);
   const changed = live.filter((l) => prev[l.e.id] != null && Math.abs(l.net - prev[l.e.id]!) >= Math.max(300, prev[l.e.id]! * 0.15));
   const newcomers = live.filter((l) => prev[l.e.id] == null && Object.keys(prev).length > 0);
+  const otL = live
+    .map((l: any) => ({ l, m: overtimeMinutes(rowsM as any[], l.e.id) }))
+    .filter((x: any) => x.m > 0)
+    .sort((a: any, b: any) => b.m - a.m);
+  const otPay = (x: any) => overtimePay(x.m, num(x.l.basic));
   const pendingN = pend.leave + pend.adv + pend.perm + pend.punch + pend.swap + pend.other + pend.letter;
   const prevTotal = Object.keys(prev).length ? Object.values(prev).reduce((t, v) => t + v, 0) : null;
   const readyItems: ReadyItem[] = [
@@ -396,6 +402,14 @@ export function Payroll() {
     { key: "sal", ok: !noSalary.length, blocking: true, title: `${noSalary.length} موظف بدون راتب مسجّل`, detail: names(noSalary), action: { label: "افتح الموظفين", to: "/employees" } },
     { key: "iban", ok: !noIban.length, blocking: false, title: `${noIban.length} موظف بدون آيبان صحيح`, detail: `لن يدخلوا ملف البنك: ${names(noIban)}`, action: { label: "افتح الموظفين", to: "/employees" } },
     { key: "abs", ok: !absentL.length, blocking: false, title: `${absentL.length} موظف عليهم خصم غياب`, detail: absentL.slice(0, 6).map((l: any) => `${l.e.name} (${l.absences} يوم)`).join("، "), action: { label: "راجع الحضور", to: "/attendance" } },
+    {
+      key: "ot",
+      ok: !otL.length,
+      blocking: false,
+      title: `${otL.length} موظف بقوا بعد نهاية دوامهم (≈ ${(otL.reduce((t: number, x: any) => t + x.m, 0) / 60).toFixed(1)} ساعة)`,
+      detail: `تقدير بأجر الساعة + 50%، ولا يُضاف تلقائيًا (أضفه من «تعديل ← أخرى» إن أردت): ${otL.slice(0, 4).map((x: any) => `${x.l.e.name} ${(x.m / 60).toFixed(1)} س ≈ ${sar(otPay(x))}`).join(" · ")}`,
+      action: { label: "راجع الحضور", to: "/attendance" },
+    },
     { key: "chg", ok: !changed.length, blocking: false, title: `${changed.length} راتب تغيّر كثيرًا عن الشهر الماضي`, detail: changed.slice(0, 5).map((l: any) => `${l.e.name}: ${sar(prev[l.e.id]!)} ← ${sar(l.net)}`).join(" · ") },
     { key: "new", ok: !newcomers.length, blocking: false, title: `${newcomers.length} موظف جديد هذا الشهر (لا قسيمة سابقة)`, detail: names(newcomers) },
   ];
