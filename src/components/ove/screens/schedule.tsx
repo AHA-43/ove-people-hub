@@ -53,6 +53,35 @@ function shiftKind(e: any, days: string[]): "am" | "pm" | undefined {
 }
 const ROW_BG = { am: "#FBF3DC", pm: "#DFE6D2" } as const;
 
+/** The shifts people actually work (most common first), offered as one-tap presets. */
+function usePresets() {
+  const s = useStore();
+  const count = new Map<string, number>();
+  const add = (a?: string, b?: string) => {
+    if (a && b) count.set(`${a}|${b}`, (count.get(`${a}|${b}`) || 0) + 1);
+  };
+  for (const e of s.emps as any[]) {
+    if (e.status === "inactive") continue;
+    add(e.shiftIn, e.shiftOut);
+    for (const d of Object.values(e.dow || {}) as any[]) add(d?.in, d?.out);
+  }
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k.split("|") as [string, string]);
+}
+function Presets({ onPick }: { onPick: (a: string, b: string) => void }) {
+  const list = usePresets();
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <span className="w-full text-xs text-muted-foreground">دوامات شائعة، اضغط لتعبئة الساعات:</span>
+      {list.map(([a, b]) => (
+        <button key={a + b} type="button" className="rounded-full border border-black/10 bg-card px-3 py-1 text-xs font-semibold text-primary hover:bg-muted" onClick={() => onPick(a, b)}>
+          {a} ← {b}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Schedule() {
   const s = useStore();
   const [date, setDate] = useState(TODAY);
@@ -407,6 +436,7 @@ export function Schedule() {
                 <>
                   <F label="بداية الدوام"><Inp type="time" value={range.in} onChange={(e) => setRange({ ...range, in: e.target.value })} /></F>
                   <F label="نهاية الدوام"><Inp type="time" value={range.out} onChange={(e) => setRange({ ...range, out: e.target.value })} /></F>
+                  <div className="sm:col-span-2"><Presets onPick={(a, b) => setRange({ ...range, in: a, out: b })} /></div>
                 </>
               ) : null}
               <F label="ملاحظة (اختياري)" wide><Inp value={range.note} onChange={(e) => setRange({ ...range, note: e.target.value })} /></F>
@@ -475,6 +505,7 @@ export function Schedule() {
                     />
                   </F>
                 ))}
+                <div className="sm:col-span-2"><Presets onPick={(a, b) => setDraft({ ...draft, in: a, out: b })} /></div>
               </Grid>
             )}
             <F label="الفرع البديل">
