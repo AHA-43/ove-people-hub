@@ -16,6 +16,8 @@ import { PenaltiesPanel, penaltiesTable, type PenaltyRow } from "./penalties-pan
 import { PayrollNextSteps, PayrollReadiness, type ReadyItem } from "./payroll-ready";
 import { usePending } from "./pending-banner";
 import { overtimeMinutes, overtimePay } from "@/lib/overtime";
+import { gosiShares } from "@/lib/gosi";
+import { exportRows as dl } from "@/lib/hr";
 
 type Adv = {
   emp_id: string;
@@ -308,6 +310,17 @@ export function Payroll() {
       setBusy(false);
     }
   }
+  function gosiReport() {
+    const rows = lines.filter((l: any) => l.gross > 0 && l.e.gosi !== false);
+    if (!rows.length) return void toast.error("لا توجد رواتب لهذا الشهر.");
+    const body = rows.map((l: any) => {
+      const g = gosiShares({ ...l.e, salary: l.basic, housing: l.housing });
+      return [l.e.name, l.e.nationalId || l.e.iqNo || "", l.e.nat || "", g.wage, g.employee, g.employer, g.total];
+    });
+    const sum = (i: number) => Math.round(body.reduce((t: number, r: any[]) => t + (r[i] as number), 0) * 100) / 100;
+    dl(`ove-gosi-${month}`, [["الموظف", "رقم الهوية/الإقامة", "الجنسية", "الأجر الخاضع", "حصة الموظف", "حصة صاحب العمل", "الإجمالي"], ...body, ["الإجمالي", "", "", sum(3), sum(4), sum(5), sum(6)]], true);
+    toast.success("تم تنزيل تقرير التأمينات (تقديري، يؤكده المحاسب).");
+  }
   function sendToBank() {
     const withNet = lines.filter((l: any) => l.net > 0);
     const bad = withNet.filter((l: any) => !ibanOk(l.e.iban));
@@ -483,6 +496,10 @@ export function Payroll() {
         <Button variant="outline" onClick={sendToBank}>
           <Banknote />
           ملف البنك
+        </Button>
+        <Button variant="outline" onClick={gosiReport}>
+          <FileSpreadsheet />
+          تقرير التأمينات
         </Button>
         <Button variant="outline" onClick={accountantBook}>
           <FileSpreadsheet />
