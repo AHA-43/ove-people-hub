@@ -35,6 +35,7 @@ import {
 import { change, guardDates } from "@/lib/hr";
 import { PageTitle, Bar, Inp, Sel, Modal, Grid, F, Tag } from "../ui";
 import { SwapRequests } from "./swap-requests";
+import { AvailabilityPanel } from "./voice-requests";
 import { Table, Exports, Submit } from "./shared";
 
 /** Morning when most of the employee's shifts in the period start 04:00–12:00 (same rule as the coverage table). */
@@ -140,6 +141,7 @@ export function Schedule() {
     <>
       <PageTitle>جدول الدوام</PageTitle>
       <SwapRequests />
+      <AvailabilityPanel ws={ws} />
       <Bar>
         <Button
           aria-label="الفترة السابقة"

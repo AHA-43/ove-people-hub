@@ -12,14 +12,20 @@ const count = async (t: string) => {
   return error ? 0 : n || 0;
 };
 
+const unread = async (t: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { count: n, error } = await (supabase.from as any)(t).select("id", { count: "exact", head: true }).eq("is_read", false);
+  return error ? 0 : n || 0;
+};
+
 /** Pending employee-app requests, refreshed every minute. */
 export function usePending() {
-  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0, docs: 0, perm: 0, letter: 0, punch: 0, other: 0 });
+  const [n, setN] = useState({ leave: 0, swap: 0, adv: 0, docs: 0, perm: 0, letter: 0, punch: 0, other: 0, obj: 0, iban: 0, sug: 0 });
   useEffect(() => {
     let alive = true;
     const load = () =>
-      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests"), count("emp_documents"), count("permission_requests"), count("letter_requests"), count("punch_requests"), count("other_requests")])
-        .then(([leave, swap, adv, docs, perm, letter, punch, other]) => alive && setN({ leave, swap, adv, docs, perm, letter, punch, other }))
+      Promise.all([count("leave_requests"), count("shift_swaps"), count("advance_requests"), count("emp_documents"), count("permission_requests"), count("letter_requests"), count("punch_requests"), count("other_requests"), count("penalty_objections"), count("iban_requests"), unread("suggestions")])
+        .then(([leave, swap, adv, docs, perm, letter, punch, other, obj, iban, sug]) => alive && setN({ leave, swap, adv, docs, perm, letter, punch, other, obj, iban, sug }))
         .catch(() => {});
     load();
     const t = setInterval(load, 60_000);

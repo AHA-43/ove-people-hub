@@ -48,7 +48,7 @@ function Shell() {
   const nav = useNavigate();
   const loc = useLocation();
   const pending = usePending();
-  const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter + pending.punch + pending.other;
+  const waiting = pending.leave + pending.swap + pending.adv + pending.docs + pending.perm + pending.letter + pending.punch + pending.other + pending.obj + pending.iban + pending.sug;
   const [readOnly, setRo] = useState(false);
   useEffect(() => { void initReadOnly().then(setRo); }, []);
   // The data on screen can go stale (employees punch, requests arrive, the database is edited). When the page comes back into
