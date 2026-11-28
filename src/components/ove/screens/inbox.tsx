@@ -8,8 +8,9 @@ import { LetterRequests, OtherRequests, PermissionRequests, PunchRequests } from
 import { LeaveRequests } from "./leave-requests";
 import { usePending } from "./pending-banner";
 import { SwapRequests } from "./swap-requests";
+import { IbanRequests, ObjectionRequests, Suggestions } from "./voice-requests";
 
-type Kind = "all" | "punch" | "leave" | "perm" | "adv" | "letter" | "swap" | "docs" | "other";
+type Kind = "all" | "punch" | "leave" | "perm" | "adv" | "letter" | "swap" | "docs" | "other" | "obj" | "iban" | "sug";
 const KINDS: { k: Kind; label: string }[] = [
   { k: "all", label: "الكل" },
   { k: "punch", label: "بصمة يدوية" },
@@ -20,14 +21,17 @@ const KINDS: { k: Kind; label: string }[] = [
   { k: "swap", label: "تبديل دوام" },
   { k: "docs", label: "مستندات" },
   { k: "other", label: "أخرى" },
+  { k: "obj", label: "اعتراضات" },
+  { k: "iban", label: "آيبان" },
+  { k: "sug", label: "اقتراحات" },
 ];
 
 /** Every request waiting for the owner, in one place. On a phone each request is a card with large approve / reject buttons. */
 export function Inbox() {
   const n = usePending();
   const [k, setK] = useState<Kind>("all");
-  const count: Record<Kind, number> = { all: 0, punch: n.punch, leave: n.leave, perm: n.perm, adv: n.adv, letter: n.letter, swap: n.swap, docs: n.docs, other: n.other };
-  count.all = count.punch + count.leave + count.perm + count.adv + count.letter + count.swap + count.docs + count.other;
+  const count: Record<Kind, number> = { all: 0, punch: n.punch, leave: n.leave, perm: n.perm, adv: n.adv, letter: n.letter, swap: n.swap, docs: n.docs, other: n.other, obj: n.obj, iban: n.iban, sug: n.sug };
+  count.all = count.punch + count.leave + count.perm + count.adv + count.letter + count.swap + count.docs + count.other + count.obj + count.iban + count.sug;
   const show = (x: Kind) => k === "all" || k === x;
   return (
     <>
@@ -63,6 +67,9 @@ export function Inbox() {
       {show("letter") ? <LetterRequests /> : null}
       {show("swap") ? <SwapRequests /> : null}
       {show("other") ? <OtherRequests /> : null}
+      {show("obj") ? <ObjectionRequests /> : null}
+      {show("iban") ? <IbanRequests /> : null}
+      {show("sug") ? <Suggestions /> : null}
       {show("docs") ? <PendingDocs /> : null}
       <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
         <InboxIcon className="size-3.5" />
