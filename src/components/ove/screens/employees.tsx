@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { MessageCircle, Plus, Search } from "lucide-react";
+import { Heart, MessageCircle, Plus, Search } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { askNote } from "../note-dialog";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { uid, dstat, cstat, needsHC, needsIQ, g2h, h2g, DAYS, TODAY } from "@/lib/engine";
@@ -242,6 +244,23 @@ export function Employees() {
                     onClick={() => inviteOne(e)}
                   >
                     <MessageCircle />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    title="أرسل شكرًا وتقديرًا لهذا الموظف (يصله إشعار في التطبيق)"
+                    aria-label="شكر وتقدير"
+                    onClick={async () => {
+                      const msg = await askNote({ title: `شكر وتقدير لـ ${e.name}`, hint: "اكتب رسالة شكر قصيرة تصله كإشعار، أو اتركها فارغة لرسالة جاهزة.", approve: true, confirm: "أرسل الشكر" });
+                      if (msg === null) return;
+                      const { data, error } = await (supabase.rpc as any)("hr_send_kudos", { p_emp: e.id, p_msg: msg || "k1" });
+                      if (error) return void toast.error("تعذّر الإرسال.");
+                      if (!data) return void toast.warning("الموظف لم يسجّل في التطبيق بعد، فلم يصله الشكر.");
+                      toast.success("وصل الشكر للموظف.");
+                    }}
+                  >
+                    <Heart />
                   </Button>
                   <EmployeeDocs e={e} />
                   <Edit onClick={() => open(e)} />
