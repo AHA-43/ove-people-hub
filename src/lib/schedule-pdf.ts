@@ -66,13 +66,13 @@ export function scheduleHtml(opts: {
       <thead><tr>${heads
         .map(
           (h, i) =>
-            `<th style="background:${C.green};color:#fff;padding:${many ? "8px 2px" : "12px 6px"};font-weight:700;${i === 0 ? `text-align:${en ? "left" : "right"};padding-${en ? "left" : "right"}:14px;width:${many ? 110 : 160}px` : "text-align:center"};white-space:normal">${esc(h)}</th>`,
+            `<th style="background:${C.green};color:#fff;padding:${many ? "8px 2px" : "12px 6px"};font-weight:700;${i === 0 ? `text-align:${en ? "left" : "right"};padding-${en ? "left" : "right"}:14px;width:${many ? 150 : 220}px` : "text-align:center"};white-space:normal">${esc(h)}</th>`,
         )
         .join("")}</tr></thead>
       <tbody>${rows
         .map(
           (r, i) =>
-            `<tr style="background:${r.shift === "am" ? C.am : r.shift === "pm" ? C.pm : i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:nowrap;color:${C.ink}">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
+            `<tr style="background:${r.shift === "am" ? C.am : r.shift === "pm" ? C.pm : i % 2 ? "#FAF8F3" : "#fff"}"><td style="padding:${many ? "6px 10px" : "10px 14px"};border-bottom:1px solid ${C.oliveSoft};font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.3;color:${C.ink}">${esc(r.name)}</td>${r.cells.map(cell).join("")}</tr>`,
         )
         .join("")}</tbody>
     </table>
