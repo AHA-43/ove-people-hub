@@ -281,3 +281,32 @@
   table.tbl-cards-always tbody tr { margin-bottom: 0; display: flex; flex-direction: column; }
   table.tbl-cards-always td[data-label=""]:not(:first-child) { margin-top: auto; }
 }
+
+/* ---- Motion polish (respects reduced-motion) ---- */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes ove-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ove-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ove-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+main > * { animation: ove-rise 0.42s var(--ease-out) both; }
+main > *:nth-child(2) { animation-delay: 50ms; }
+main > *:nth-child(3) { animation-delay: 100ms; }
+main > *:nth-child(4) { animation-delay: 150ms; }
+main > *:nth-child(n+5) { animation-delay: 200ms; }
+tbody tr { animation: ove-row 0.3s var(--ease-out) both; }
+tbody tr:nth-child(1) { animation-delay: 20ms; } tbody tr:nth-child(2) { animation-delay: 40ms; } tbody tr:nth-child(3) { animation-delay: 60ms; }
+tbody tr:nth-child(4) { animation-delay: 80ms; } tbody tr:nth-child(5) { animation-delay: 100ms; } tbody tr:nth-child(n+6) { animation-delay: 120ms; }
+.card-soft { transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease, border-color 0.2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .card-soft:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.18); }
+  tbody tr { transition: background-color 0.15s ease; }
+}
+button, a, [role="button"] { transition: transform 0.16s var(--ease-spring), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.15s ease; -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active, [role="button"]:active { transform: scale(0.96); }
+.field { transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease; }
+.field:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 16%, transparent); }
+.field[aria-invalid="true"] { animation: ove-shake 0.4s ease-in-out; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  main > *, tbody tr, .card-soft, button, a, .field { animation: none !important; transition: none !important; }
+}
