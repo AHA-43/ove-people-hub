@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useStore } from "@/lib/store";
-import { Inp, PageTitle, Tag } from "../ui";
+import { Exports, Inp, PageTitle, Tag } from "../ui";
 import { cn } from "@/lib/utils";
 import { cellOf, graceOf, t12 } from "@/lib/engine";
 import { isTestEmployee } from "@/lib/schedule-pdf";
@@ -318,10 +318,34 @@ export function AppPunch() {
       </section>
 
       <section className="card-soft mt-6">
-        <h2 className="mb-3 flex items-center gap-2 font-bold text-primary">
-          <Fingerprint className="size-5" />
-          آخر بصمات التطبيق
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-bold text-primary">
+            <Fingerprint className="size-5" />
+            آخر بصمات التطبيق
+          </h2>
+          {log.length > 0 && (
+            <Exports
+              name={`ove-app-punches-${new Date().toISOString().slice(0, 10)}`}
+              rows={[
+                ["الموظف", "النوع", "الجوال", "الوقت", "المسافة (م)", "الحالة"],
+                ...log.map((p) => [
+                  nameOf(p.emp_id),
+                  (p.kind && KIND[p.kind]) || p.kind || "—",
+                  p.device || "—",
+                  p.local_ts || p.at || "—",
+                  p.distance == null ? "—" : Math.round(p.distance),
+                  p.cancelled
+                    ? "ملغاة"
+                    : p.ok
+                      ? p.reason === "MANUAL"
+                        ? "يدوية"
+                        : "مقبولة"
+                      : REASON[p.reason] || p.reason || "مرفوضة",
+                ]),
+              ]}
+            />
+          )}
+        </div>
         {!log.length ? (
           <p className="text-sm text-muted-foreground">لا توجد بصمات من التطبيق بعد.</p>
         ) : (
