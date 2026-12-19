@@ -34,7 +34,7 @@ export function LeaveRequests() {
 
   const load = useCallback(async () => {
     // Manager opinion columns come from 017; fall back silently if they are not there yet.
-    let res = await table().select("id,emp_id,type,from_d,to_d,reason,created_at,${MGR_COLS}").eq("status", "pending").order("created_at", { ascending: true });
+    let res = await table().select(`id,emp_id,type,from_d,to_d,reason,created_at,${MGR_COLS}`).eq("status", "pending").order("created_at", { ascending: true });
     if (res.error) res = await table().select("id,emp_id,type,from_d,to_d,reason,created_at").eq("status", "pending").order("created_at", { ascending: true });
     const { data, error } = res;
     if (error) {

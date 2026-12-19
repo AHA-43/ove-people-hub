@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped tables from the employee-app SQL (024) */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Crosshair, Fingerprint, MapPin, Smartphone, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, Crosshair, Fingerprint, MapPin, Smartphone, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,6 +77,24 @@ export function AppPunch() {
   const [log, setLog] = useState<AppPunch[]>([]);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [missing, setMissing] = useState(false);
+  const [fBranch, setFBranch] = useState("");
+  const [fEmp, setFEmp] = useState("");
+  const [fStatus, setFStatus] = useState("");
+  const [fDate, setFDate] = useState("");
+
+  const empOf = useCallback((id: string) => s.emps.find((e: any) => e.id === id), [s.emps]);
+  const filteredLog = useMemo(() => {
+    return log.filter((p) => {
+      const e = empOf(p.emp_id);
+      if (fBranch && (e?.branch || "") !== fBranch) return false;
+      if (fEmp && p.emp_id !== fEmp) return false;
+      if (fDate && !String(p.local_ts || p.at || "").startsWith(fDate)) return false;
+      if (fStatus === "ok" && !(p.ok && !p.cancelled)) return false;
+      if (fStatus === "rejected" && !(!p.ok && !p.cancelled)) return false;
+      if (fStatus === "cancelled" && !p.cancelled) return false;
+      return true;
+    });
+  }, [log, fBranch, fEmp, fStatus, fDate, empOf]);
 
   const load = useCallback(async () => {
     const [g, k, l] = await Promise.all([
@@ -85,7 +103,7 @@ export function AppPunch() {
       T("app_punches")
         .select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled,kind,device")
         .order("at", { ascending: false })
-        .limit(150),
+        .limit(500),
     ]);
     if (g.error) return setMissing(true);
     setGeo(Object.fromEntries((g.data || []).map((x: Geo) => [x.branch, x])));
@@ -292,6 +310,10 @@ export function AppPunch() {
 
       <TodayBoard />
 
+      <MissingPunchAlert />
+
+      <NoGpsExceptions />
+
       <section className="card-soft mt-6">
         <h2 className="mb-3 flex items-center gap-2 font-bold text-primary">
           <Smartphone className="size-5" />
@@ -322,15 +344,16 @@ export function AppPunch() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-bold text-primary">
             <Fingerprint className="size-5" />
-            آخر بصمات التطبيق
+            سجل بصمات التطبيق ({filteredLog.length} / {log.length})
           </h2>
-          {log.length > 0 && (
+          {filteredLog.length > 0 && (
             <Exports
-              name={`ove-app-punches-${new Date().toISOString().slice(0, 10)}`}
+              name={`ove-app-punches-${fDate || new Date().toISOString().slice(0, 10)}`}
               rows={[
-                ["الموظف", "النوع", "الجوال", "الوقت", "المسافة (م)", "الحالة"],
-                ...log.map((p) => [
+                ["الموظف", "الفرع", "النوع", "الجوال", "الوقت", "المسافة (م)", "الحالة"],
+                ...filteredLog.map((p) => [
                   nameOf(p.emp_id),
+                  empOf(p.emp_id)?.branch || "—",
                   (p.kind && KIND[p.kind]) || p.kind || "—",
                   p.device || "—",
                   p.local_ts || p.at || "—",
@@ -347,8 +370,55 @@ export function AppPunch() {
             />
           )}
         </div>
-        {!log.length ? (
-          <p className="text-sm text-muted-foreground">لا توجد بصمات من التطبيق بعد.</p>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <select
+            aria-label="فرع السجل"
+            value={fBranch}
+            onChange={(e) => setFBranch(e.target.value)}
+            className="h-9 rounded-xl border border-input bg-card px-3 text-sm"
+          >
+            <option value="">كل الفروع</option>
+            {(s.cfg.branches || []).map((b: string) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+          <select
+            aria-label="موظف السجل"
+            value={fEmp}
+            onChange={(e) => setFEmp(e.target.value)}
+            className="h-9 max-w-48 rounded-xl border border-input bg-card px-3 text-sm"
+          >
+            <option value="">كل الموظفين</option>
+            {s.emps.filter((e: any) => e.status !== "inactive" && !isTestEmployee(e.name)).map((e: any) => (
+              <option key={e.id} value={e.id}>{e.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="حالة البصمة"
+            value={fStatus}
+            onChange={(e) => setFStatus(e.target.value)}
+            className="h-9 rounded-xl border border-input bg-card px-3 text-sm"
+          >
+            <option value="">كل الحالات</option>
+            <option value="ok">مقبولة فقط</option>
+            <option value="rejected">مرفوضة فقط</option>
+            <option value="cancelled">ملغاة فقط</option>
+          </select>
+          <Inp
+            aria-label="تاريخ البصمة"
+            type="date"
+            value={fDate}
+            onChange={(e) => setFDate(e.target.value)}
+            className="w-auto"
+          />
+          {(fBranch || fEmp || fStatus || fDate) && (
+            <Button size="sm" variant="ghost" onClick={() => { setFBranch(""); setFEmp(""); setFStatus(""); setFDate(""); }}>
+              مسح الفلاتر
+            </Button>
+          )}
+        </div>
+        {!filteredLog.length ? (
+          <p className="text-sm text-muted-foreground">لا توجد بصمات مطابقة للفلاتر الحالية.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -363,7 +433,7 @@ export function AppPunch() {
               </tr>
             </thead>
             <tbody>
-              {log.map((p) => (
+              {filteredLog.map((p) => (
                 <tr
                   key={p.id}
                   className={cn("border-t border-black/5", p.cancelled && "opacity-50")}
@@ -760,3 +830,137 @@ function AppVsDevice() {
     </section>
   );
 }
+
+/** Early warning: active branch employees with no punch (and not on rest/leave) for 3+ consecutive recent days. */
+function MissingPunchAlert() {
+  const s = useStore();
+  const list = useMemo(() => {
+    const today = new Date();
+    const recent: string[] = [];
+    for (let i = 1; i <= 7; i++) {
+      const dt = new Date(today.getTime() - i * 864e5);
+      recent.push(dt.toISOString().slice(0, 10));
+    }
+    const leaves = (s.leaves || []) as any[];
+    const alerts: { id: string; name: string; branch: string; streak: number; lastDate: string }[] = [];
+    for (const e of (s.emps || []) as any[]) {
+      if (e.status === "inactive" || !e.branch || isTestEmployee(e.name)) continue;
+      let streak = 0;
+      let lastDate = "";
+      for (const d of recent) {
+        if (e.startDate && d < e.startDate) break;
+        const onLeave = leaves.some((l) => l.emp === e.id && l.from <= d && d <= l.to);
+        const cell = cellOf(e, d);
+        const isOff = cell?.t === "off" || (!cell && e.restDay !== "" && new Date(d + "T12:00:00").getDay() === +e.restDay);
+        const hasPunch = ((s.att as any)?.[`${e.id}|${d}`]?.p || []).length > 0;
+        if (hasPunch) {
+          lastDate = d;
+          break;
+        }
+        if (onLeave || isOff) continue;
+        streak++;
+      }
+      if (streak >= 3) alerts.push({ id: e.id, name: e.name, branch: e.branch, streak, lastDate });
+    }
+    return alerts.sort((a, b) => b.streak - a.streak);
+  }, [s.emps, s.att, s.leaves, s.roster]);
+
+  if (!list.length) return null;
+  return (
+    <section className="card-soft mt-6 border-s-4 border-st-orange bg-st-orange/5">
+      <h2 className="mb-1 flex items-center gap-2 font-bold text-primary">
+        <AlertTriangle className="size-5 text-st-orange" />
+        تنبيه: موظفون بدون بصمة منذ 3 أيام أو أكثر ({list.length})
+      </h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        مراجعة مبكرة لاكتشاف عدم ربط الجوال أو نسيان استيراد ملف جهاز البصمة قبل نهاية الشهر.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {list.map((a) => (
+          <Tag key={a.id} c="t-o">
+            {a.name} · {a.branch} ({a.streak} أيام{a.lastDate ? ` · آخر بصمة ${a.lastDate.slice(5)}` : " · بلا بصمة"})
+          </Tag>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Per-employee exception toggle allowing app punch without GPS/location enforcement (employees.extra.anyPlace). */
+function NoGpsExceptions() {
+  const s = useStore();
+  const [saving, setSaving] = useState("");
+  const [localMap, setLocalMap] = useState<Record<string, boolean>>({});
+  const emps = useMemo(
+    () =>
+      ((s.emps || []) as any[])
+        .filter((e) => e.status !== "inactive" && e.branch && !isTestEmployee(e.name))
+        .sort((a, b) => (a.branch || "").localeCompare(b.branch || "") || (a.name || "").localeCompare(b.name || "")),
+    [s.emps],
+  );
+
+  async function toggle(e: any, enabled: boolean) {
+    setSaving(e.id);
+    setLocalMap((m) => ({ ...m, [e.id]: enabled }));
+    try {
+      const { data: row, error: errRead } = await (supabase.from("employees") as any)
+        .select("extra")
+        .eq("id", e.id)
+        .maybeSingle();
+      if (errRead) throw errRead;
+      const nextExtra = { ...(row?.extra || {}), anyPlace: enabled ? "1" : "" };
+      if (!enabled) delete nextExtra.anyPlace;
+      const { error } = await (supabase.from("employees") as any)
+        .update({ extra: nextExtra })
+        .eq("id", e.id);
+      if (error) throw error;
+      toast.success(enabled ? `تم تفعيل البصمة بدون موقع لـ ${e.name}` : `تم إعادة اشتراط الموقع لـ ${e.name}`);
+    } catch {
+      setLocalMap((m) => ({ ...m, [e.id]: !enabled }));
+      toast.error("تعذّر تحديث الاستثناء");
+    } finally {
+      setSaving("");
+    }
+  }
+
+  return (
+    <section className="card-soft mt-6">
+      <h2 className="mb-1 flex items-center gap-2 font-bold text-primary">
+        <MapPin className="size-5" />
+        استثناء الموقع (البصمة بدون GPS)
+      </h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        فعّل هذا الخيار للموظفين الذين تواجه أجهزتهم مشكلة في الموقع ليسمح لهم النظام بالبصمة دون اشتراط التحقق الجغرافي (`anyPlace`).
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {emps.map((e) => {
+          const val = localMap[e.id] !== undefined ? localMap[e.id] : Boolean(e.extra?.anyPlace || e.anyPlace);
+          return (
+            <label
+              key={e.id}
+              className={cn(
+                "flex cursor-pointer items-center justify-between rounded-xl border border-black/5 px-3 py-2 text-sm",
+                val && "border-olive bg-olive/5",
+              )}
+            >
+              <div>
+                <div className="font-medium">{e.name}</div>
+                <div className="text-xs text-muted-foreground">{e.branch}</div>
+              </div>
+              <span className="flex items-center gap-2">
+                {val ? <Tag c="t-g">مستثنى</Tag> : null}
+                <input
+                  type="checkbox"
+                  checked={val}
+                  disabled={saving === e.id}
+                  onChange={(ev) => toggle(e, ev.target.checked)}
+                />
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
