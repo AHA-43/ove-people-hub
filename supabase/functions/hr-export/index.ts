@@ -12,7 +12,28 @@ const DEFAULT_TABLES = [
   "settings",
 ] as const;
 
-const ALLOWED_TABLES = new Set<string>(DEFAULT_TABLES);
+const EXTRA_TABLES = [
+  "penalties",
+  "payroll_runs",
+  "payslips",
+  "emp_ratings",
+  "advance_requests",
+  "shift_swaps",
+  "candidates",
+  "emp_assets",
+  "emp_documents",
+  "app_punches",
+  "branch_geo",
+  "punch_keys",
+  "phone_invites",
+  "schedule_pubs",
+  "aliases",
+  "orphan_punches",
+  "audit_log",
+  "raw_imports",
+] as const;
+
+const ALLOWED_TABLES = new Set<string>([...DEFAULT_TABLES, ...EXTRA_TABLES]);
 const PAGE_SIZE = 1000;
 const ORDER_COLUMNS: Record<string, string[]> = {
   employees: ["owner_id", "id"],
