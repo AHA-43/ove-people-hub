@@ -349,7 +349,16 @@ export function Employees() {
                 />
               </F>
               <F label="المدير المباشر">
-                <Inp value={draft.mgr || ""} onChange={(e) => set("mgr", e.target.value)} />
+                <Sel
+                  value={draft.mgr || ""}
+                  onChange={(e) => set("mgr", e.target.value)}
+                  options={[
+                    ["", "— بدون مدير —"],
+                    ...s.emps
+                      .filter((x: any) => x.status !== "inactive" && x.id !== draft.id)
+                      .map((x: any) => [x.id, x.position ? `${x.name} (${x.position})` : x.name]),
+                  ]}
+                />
               </F>
               <F label="بداية الدوام">
                 <Inp
