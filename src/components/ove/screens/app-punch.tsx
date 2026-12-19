@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped tables from the employee-app SQL (024) */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Crosshair, Fingerprint, MapPin, Smartphone, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, Crosshair, Download, Fingerprint, MapPin, Smartphone, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { exportRows } from "@/lib/hr";
 import { useStore } from "@/lib/store";
 import { Inp, PageTitle, Tag } from "../ui";
 import { Exports } from "./shared";
@@ -180,6 +181,74 @@ export function AppPunch() {
     load();
   }
 
+  const [exporting, setExporting] = useState(false);
+
+  async function exportAllAppPunches(xlsx = true) {
+    setExporting(true);
+    try {
+      const all: AppPunch[] = [];
+      let from = 0;
+      const step = 1000;
+      while (true) {
+        const { data, error } = await T("app_punches")
+          .select("id,emp_id,at,local_ts,distance,accuracy,ok,reason,cancelled,kind,device")
+          .order("at", { ascending: false })
+          .range(from, from + step - 1);
+        if (error) throw error;
+        const chunk = (data || []) as AppPunch[];
+        all.push(...chunk);
+        if (chunk.length < step) break;
+        from += step;
+      }
+      const rows = [
+        ["الموظف", "الفرع", "النوع", "الجوال", "الوقت", "المسافة (م)", "الدقة (م)", "الحالة"],
+        ...all.map((p) => [
+          nameOf(p.emp_id),
+          empOf(p.emp_id)?.branch || "—",
+          (p.kind && KIND[p.kind]) || p.kind || "—",
+          p.device || "—",
+          p.local_ts || p.at || "—",
+          p.distance == null ? "—" : Math.round(p.distance),
+          p.accuracy == null ? "—" : Math.round(p.accuracy),
+          p.cancelled
+            ? "ملغاة"
+            : p.ok
+              ? p.reason === "MANUAL"
+                ? "يدوية"
+                : "مقبولة"
+              : REASON[p.reason] || p.reason || "مرفوضة",
+        ]),
+      ];
+      exportRows(`ove-all-app-punches-${new Date().toISOString().slice(0, 10)}`, rows, xlsx);
+      toast.success(`تم تصدير ${all.length} بصمة من التطبيق`);
+    } catch {
+      toast.error("تعذّر تصدير بصمات التطبيق");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function exportAllPunches(xlsx = true) {
+    const attEntries = Object.values((s.att || {}) as Record<string, any>).sort((a, b) =>
+      String(b.d || "").localeCompare(String(a.d || "")) ||
+      nameOf(a.e).localeCompare(nameOf(b.e)),
+    );
+    const rows = [
+      ["الموظف", "الفرع", "التاريخ", "عدد البصمات", "جميع البصمات", "دخول يدوي", "خروج يدوي"],
+      ...attEntries.map((r) => [
+        nameOf(r.e),
+        empOf(r.e)?.branch || "—",
+        r.d || "—",
+        (r.p || []).length,
+        (r.p || []).map((t: string) => t.replace("T", " ")).join(" | ") || "—",
+        r.man?.in ? String(r.man.in).replace("T", " ") : "—",
+        r.man?.out ? String(r.man.out).replace("T", " ") : "—",
+      ]),
+    ];
+    exportRows(`ove-all-punches-${new Date().toISOString().slice(0, 10)}`, rows, xlsx);
+    toast.success(`تم تصدير ${attEntries.length} سجل بصمة`);
+  }
+
   if (missing)
     return (
       <>
@@ -194,6 +263,25 @@ export function AppPunch() {
       <PageTitle sub="الموظف يبصم من جواله بضغطة وحدة وهو داخل الفرع. كل موظف يربط جواله مرة وحدة بدون بصمة إصبع أو وجه، والنظام يتأكد من الجوال المسجّل ومن موقعه. البصمة تنضاف لسجل الحضور مثل جهاز البصمة.">
         بصمة التطبيق
       </PageTitle>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button disabled={exporting} onClick={() => exportAllAppPunches(true)}>
+          <Download />
+          {exporting ? "جاري التصدير…" : "تصدير كل بصمات التطبيق (Excel)"}
+        </Button>
+        <Button variant="outline" disabled={exporting} onClick={() => exportAllAppPunches(false)}>
+          <Download />
+          CSV بصمات التطبيق
+        </Button>
+        <Button variant="outline" onClick={() => exportAllPunches(true)}>
+          <Download />
+          تصدير جميع البصمات (التطبيق + الجهاز) Excel
+        </Button>
+        <Button variant="ghost" onClick={() => exportAllPunches(false)}>
+          <Download />
+          CSV الكل
+        </Button>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         {(s.cfg.branches as string[]).map((b) => {
