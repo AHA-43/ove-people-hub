@@ -99,6 +99,7 @@ export function Schedule() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [copy, setCopy] = useState(false);
   const [range, setRange] = useState<any>(null);
+  const [restSwap, setRestSwap] = useState<{ e: string; from: string; to: string; note: string } | null>(null);
   const [src, setSrc] = useState(addD(wkStart(date), -7));
   const ws = wkStart(date);
   const days: string[] =
@@ -225,6 +226,16 @@ export function Schedule() {
         >
           <RotateCcw />
           الراحة الدورية
+        </Button>
+        <Button
+          className="mt-3"
+          variant="outline"
+          onClick={() => {
+            const firstEmp = employees[0]?.id || "";
+            setRestSwap({ e: firstEmp, from: date, to: addD(date, 1), note: "" });
+          }}
+        >
+          نقل يوم راحة
         </Button>
         <Button
           className="mt-3"
@@ -668,6 +679,93 @@ export function Schedule() {
             توليد وحفظ
           </Button>
         </div>
+      </Modal>
+      <Modal
+        title="نقل يوم راحة لمرة واحدة"
+        open={!!restSwap}
+        onClose={() => setRestSwap(null)}
+      >
+        {restSwap && (
+          <form
+            className="space-y-4"
+            onSubmit={async (ev) => {
+              ev.preventDefault();
+              if (!restSwap.e || !restSwap.from || !restSwap.to) return;
+              if (restSwap.from === restSwap.to) {
+                toast.error("اختر يومين مختلفين.");
+                return;
+              }
+              if (!guardDates([restSwap.from, restSwap.to])) return;
+              const emp = s.emps.find((x: any) => x.id === restSwap.e);
+              if (!emp) return;
+              const note = restSwap.note.trim();
+              setBusy(true);
+              const ok = await change(
+                "نقل يوم راحة",
+                `${emp.name} · من ${restSwap.from} إلى ${restSwap.to}`,
+                () => {
+                  // Original rest day becomes a working shift using the employee's default shift
+                  s.roster[`${emp.id}|${restSwap.from}`] = {
+                    t: "shift",
+                    in: emp.shiftIn || "",
+                    out: emp.shiftOut || "",
+                    note: note || `بدل راحة نُقلت إلى ${restSwap.to}`,
+                  };
+                  // New day becomes a one-time off day
+                  s.roster[`${emp.id}|${restSwap.to}`] = {
+                    t: "off",
+                    in: "",
+                    out: "",
+                    note: note || `راحة منقولة من ${restSwap.from}`,
+                  };
+                },
+              );
+              setBusy(false);
+              if (ok) {
+                toast.success(`تم نقل راحة ${emp.name} إلى ${restSwap.to}`);
+                setRestSwap(null);
+              }
+            }}
+          >
+            <p className="text-sm text-muted-foreground">
+              يحوّل يوم الراحة الأصلي إلى يوم دوام، ويجعل اليوم البديل راحة لمرة واحدة دون تعديل
+              الجدول الأسبوعي الثابت.
+            </p>
+            <Grid>
+              <F label="الموظف">
+                <Sel
+                  value={restSwap.e}
+                  onChange={(e) => setRestSwap({ ...restSwap, e: e.target.value })}
+                  options={employees.map((e: any) => [e.id, e.name])}
+                />
+              </F>
+              <F label="يوم الراحة الأصلي (يصبح دواماً)">
+                <Inp
+                  required
+                  type="date"
+                  value={restSwap.from}
+                  onChange={(e) => setRestSwap({ ...restSwap, from: e.target.value })}
+                />
+              </F>
+              <F label="اليوم البديل للراحة">
+                <Inp
+                  required
+                  type="date"
+                  value={restSwap.to}
+                  onChange={(e) => setRestSwap({ ...restSwap, to: e.target.value })}
+                />
+              </F>
+              <F label="ملاحظة (اختياري)">
+                <Inp
+                  placeholder="مثال: بطلب الموظف أو لتغطية فرع"
+                  value={restSwap.note}
+                  onChange={(e) => setRestSwap({ ...restSwap, note: e.target.value })}
+                />
+              </F>
+            </Grid>
+            <Submit busy={busy} />
+          </form>
+        )}
       </Modal>
     </>
   );
