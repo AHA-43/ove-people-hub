@@ -1,3 +1,6 @@
 project_id = "bxplaaxehxftumjsudxu"
 [functions.phone-signup]
 verify_jwt = false
+
+[functions.hr-export]
+verify_jwt = false
