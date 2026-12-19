@@ -32,7 +32,7 @@ export function SwapRequests() {
   const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
-    let res = await table().select("id,requester_emp,colleague_emp,d,note,created_at,${MGR_COLS}")
+    let res = await table().select(`id,requester_emp,colleague_emp,d,note,created_at,${MGR_COLS}`)
       .eq("status", "pending")
       .order("d", { ascending: true });
     if (res.error) res = await table().select("id,requester_emp,colleague_emp,d,note,created_at")
