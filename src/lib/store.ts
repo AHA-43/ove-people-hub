@@ -17,7 +17,7 @@ export function useStore() {
   return S;
 }
 
-let userEmail = "";
+export let userEmail = "";
 let auditSaving: Promise<void> = Promise.resolve();
 setLogSink((a, d) => {
   const entry = S?.log?.at(-1);

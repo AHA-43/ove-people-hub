@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package, BarChart3, Star, Smartphone, Inbox, UserSearch } from "lucide-react";
+import { Home, Users, CalendarDays, Fingerprint, Menu, Plane, FileText, Network, History, Database, LogOut, Wallet, Megaphone, Package, BarChart3, Star, Smartphone, Inbox, UserSearch, KeyRound } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { hasUnsaved, loadAll, loaded, loadedAt, useStore } from "@/lib/store";
-import { Logo } from "@/components/ove/ui";
+import { hasUnsaved, loadAll, loaded, loadedAt, useStore, userEmail } from "@/lib/store";
+import { F, Inp, Logo, Modal } from "@/components/ove/ui";
+import { Button } from "@/components/ui/button";
 import { usePending } from "@/components/ove/screens/pending-banner";
 import { ProfileHost, SearchButton, SearchPalette } from "@/components/ove/screens/profile";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -46,6 +48,10 @@ function Shell() {
   useStore();
   const [err, setErr] = useState("");
   const [more, setMore] = useState(false);
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [pBusy, setPBusy] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
   const pending = usePending();
@@ -68,6 +74,32 @@ function Shell() {
   async function signOut() {
     await supabase.auth.signOut();
     nav({ to: "/auth", replace: true });
+  }
+
+  async function updatePassword(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (p1.length < 8) {
+      toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
+      return;
+    }
+    if (p1 !== p2) {
+      toast.error("كلمتا المرور غير متطابقتين");
+      return;
+    }
+    setPBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: p1 });
+      if (error) {
+        toast.error(error.message || "تعذّر تغيير كلمة المرور");
+        return;
+      }
+      toast.success("تم تحديث كلمة المرور بنجاح");
+      setP1("");
+      setP2("");
+      setPwdOpen(false);
+    } finally {
+      setPBusy(false);
+    }
   }
 
   const badge = (to: NavTo) =>
@@ -97,13 +129,16 @@ function Shell() {
           {MORE.map((i) => <SideLink key={i.to} to={i.to} label={i.label} icon={i.icon} extra={badge(i.to)} />)}
         </NavGroup>
         <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-3">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-olive font-bold text-forest-deep">م</span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-olive font-bold text-forest-deep">م</span>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">المالك</div>
-              <div className="truncate text-[11px] text-white/55">OVE Café</div>
+              <div className="text-sm font-semibold">{readOnly ? "حساب مشاهدة" : "الإدارة"}</div>
+              <div className="truncate text-[11px] text-white/55" dir="ltr">{userEmail || "OVE Café"}</div>
             </div>
-            <button onClick={signOut} className="inline-flex size-9 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white" aria-label="تسجيل الخروج" title="تسجيل الخروج">
+            <button data-ro-keep="1" onClick={() => setPwdOpen(true)} className="inline-flex size-8 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white" aria-label="تغيير كلمة المرور" title="تغيير كلمة المرور">
+              <KeyRound className="size-4" />
+            </button>
+            <button onClick={signOut} className="inline-flex size-8 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white" aria-label="تسجيل الخروج" title="تسجيل الخروج">
               <LogOut className="size-4" />
             </button>
           </div>
@@ -116,6 +151,7 @@ function Shell() {
           <Link to="/dashboard"><Logo size="sm" /></Link>
           <div className="flex items-center gap-2">
             <SearchButton className="h-8 rounded-full border border-white/15 bg-white/10 px-3 text-white hover:bg-white/20 hover:text-white" />
+            <button data-ro-keep="1" onClick={() => setPwdOpen(true)} className="inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white" aria-label="تغيير كلمة المرور" title="تغيير كلمة المرور"><KeyRound className="size-3.5" /></button>
             <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs" aria-label="تسجيل الخروج"><LogOut className="size-3.5" />خروج</button>
           </div>
         </div>
@@ -124,6 +160,30 @@ function Shell() {
       <main key={loc.pathname} className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8 animate-in fade-in duration-300">
         {err ? <div className="card-soft text-destructive">{err}</div> : !loaded ? <Loading /> : <Outlet />}
       </main>
+
+      <Modal title="تغيير كلمة المرور" open={pwdOpen} onClose={() => { setPwdOpen(false); setP1(""); setP2(""); }}>
+        <form className="space-y-4" onSubmit={updatePassword}>
+          {userEmail ? (
+            <p className="text-xs text-muted-foreground">
+              الحساب: <span className="font-mono" dir="ltr">{userEmail}</span>
+            </p>
+          ) : null}
+          <F label="كلمة المرور الجديدة">
+            <Inp required type="password" dir="ltr" minLength={8} autoComplete="new-password" placeholder="8 أحرف على الأقل" value={p1} onChange={(e) => setP1(e.target.value)} />
+          </F>
+          <F label="تأكيد كلمة المرور الجديدة">
+            <Inp required type="password" dir="ltr" minLength={8} autoComplete="new-password" placeholder="أعد كتابة كلمة المرور" value={p2} onChange={(e) => setP2(e.target.value)} />
+          </F>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" data-ro-keep="1" onClick={() => { setPwdOpen(false); setP1(""); setP2(""); }}>
+              إلغاء
+            </Button>
+            <Button type="submit" data-ro-keep="1" disabled={pBusy}>
+              {pBusy ? "جاري التحديث..." : "تحديث كلمة المرور"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Mobile floating tab bar */}
       <nav className="fixed inset-x-3 bottom-3 z-30 rounded-[1.75rem] border border-black/5 bg-card/90 p-1.5 shadow-lift backdrop-blur-xl md:hidden">
