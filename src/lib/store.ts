@@ -99,6 +99,10 @@ async function fetchAll(table: string, order?: string): Promise<Row[]> {
 
 export let loaded = false;
 export let loadedAt = 0;
+export let workspaceOwnerId = "";
+export function getWorkspaceOwnerId() {
+  return workspaceOwnerId;
+}
 /** True when the screen holds changes that are not saved yet (used so a background refresh never throws them away). */
 export function hasUnsaved() {
   if (!loaded) return false;
@@ -118,6 +122,7 @@ export async function loadAll() {
     fetchAll("aliases"), fetchAll("orphan_punches"), fetchAll("att_months"), fetchAll("raw_imports"),
     fetchAll("closed_months"), fetchAll("schedule_pubs", "ver"), fetchAll("audit_log", "id"), fetchAll("settings"),
   ]);
+  workspaceOwnerId = emps[0]?.owner_id || set[0]?.owner_id || u.user?.id || "";
   const st: any = {
     emps: emps.map(rowToEmp).sort((a: any, b: any) => a._o - b._o).map(({ _o, ...e }: any) => e),
     att: Object.fromEntries(att.map((r) => [r.emp_id + "|" + r.d, { e: r.emp_id, d: r.d, p: r.punches || [], ...(r.man ? { man: r.man } : {}), ...(r.appr ? { appr: r.appr } : {}) }])),
@@ -185,7 +190,11 @@ async function persist() {
     Object.keys(b).forEach((k) => { if (a[k] !== b[k]) ups.push(JSON.parse(b[k])); });
     Object.keys(a).forEach((k) => { if (!(k in b)) dels.push(k); });
     if (c.table === "settings") {
-      if (ups.length) { const { error } = await supabase.from("settings").upsert({ cfg: ups[0] } as any, { onConflict: "owner_id" }); if (error) throw error; }
+      if (ups.length) {
+        const row = workspaceOwnerId ? { owner_id: workspaceOwnerId, cfg: ups[0] } : { cfg: ups[0] };
+        const { error } = await supabase.from("settings").upsert(row as any, { onConflict: "owner_id" });
+        if (error) throw error;
+      }
       shadow[c.table] = b;
       continue;
     }
@@ -194,8 +203,9 @@ async function persist() {
       await mergeServerPunches(ups, a);
       for (const r of ups) b[`${r.emp_id}|${r.d}`] = JSON.stringify(r);
     }
-    for (let i = 0; i < ups.length; i += 400) {
-      const { error } = await (supabase.from(c.table as any) as any).upsert(ups.slice(i, i + 400), { onConflict: conflict });
+    const rowsToUpsert = workspaceOwnerId ? ups.map((r) => ({ owner_id: workspaceOwnerId, ...r })) : ups;
+    for (let i = 0; i < rowsToUpsert.length; i += 400) {
+      const { error } = await (supabase.from(c.table as any) as any).upsert(rowsToUpsert.slice(i, i + 400), { onConflict: conflict });
       if (error) throw error;
     }
     if (dels.length) {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FileHeart, Paperclip, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { useStore } from '@/lib/store';
+import { getWorkspaceOwnerId, useStore } from '@/lib/store';
 import { uid, TODAY, addD } from '@/lib/engine';
 import { change, guardDates, leaveDays } from '@/lib/hr';
 import { toast } from 'sonner';
@@ -257,8 +257,9 @@ export function Leave() {
               if (file) {
                 try {
                   const { data: u } = await supabase.auth.getUser();
+                  const ownerPrefix = getWorkspaceOwnerId() || u.user?.id;
                   const ext = file.type === 'application/pdf' ? 'pdf' : (file.name.split('.').pop() || 'jpg').toLowerCase().slice(0, 5);
-                  const path = `${u.user?.id}/${draft.emp}/other-${Date.now()}.${ext}`;
+                  const path = `${ownerPrefix}/${draft.emp}/other-${Date.now()}.${ext}`;
                   const up = await supabase.storage.from(BUCKET).upload(path, file, {
                     contentType: file.type || 'application/octet-stream',
                   });
